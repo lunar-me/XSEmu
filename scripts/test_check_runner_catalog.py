@@ -91,9 +91,14 @@ class Check(unittest.TestCase):
         self.assertRefused(edited(lambda c: runner(c, "larp-amd").update(replacedBy="nobody")), "larp-amd", "nobody")
 
     def test_carry_settings_may_name_a_runner_that_left_the_list(self):
-        code, out = run(edited(lambda c: runner(c, "darner")["carrySettings"][0].update(fromRunner="gone-runner")))
+        def carry(from_runner):
+            return edited(lambda c: runner(c, "sandbar").update(carrySettings=[
+                {"fromRunner": from_runner, "fromFile": "victory-settings.txt", "toFile": "sandbar-settings.txt",
+                 "oldPrefix": "VICTORY_", "newPrefix": "VICTORY_"}]))
+
+        code, out = run(carry("gone-runner"))
         self.assertEqual(code, 0, out)
-        self.assertRefused(edited(lambda c: runner(c, "darner")["carrySettings"][0].update(fromRunner="Not An Id")), "darner", "fromRunner")
+        self.assertRefused(carry("Not An Id"), "sandbar", "fromRunner")
 
     def test_a_path_the_launcher_writes_outside_the_runners_folders_is_refused(self):
         self.assertRefused(edited(lambda c: runner(c, "victory-lite").update(configFile="{runnerDir}/../../Startup/x.cmd")), "victory-lite", "configFile")
@@ -150,22 +155,22 @@ class Check(unittest.TestCase):
         def terms(runner_id, change):
             return edited(lambda c: change(runner(c, runner_id)["terms"]))
 
-        self.assertRefused(edited(lambda c: runner(c, "darner").pop("terms")), "darner", "'terms' is a required property")
-        self.assertRefused(terms("darner", lambda t: t.clear()), "darner", "terms")
-        self.assertRefused(terms("darner", lambda t: t[1].pop("url")), "darner", "terms/1")
-        self.assertRefused(terms("darner", lambda t: t[1].update(url="http://example.org/LICENSE")), "darner", "terms/1/url")
-        self.assertRefused(terms("darner", lambda t: t[1].update(**{"from": "somewhere"})), "darner", "terms/1/from")
+        self.assertRefused(edited(lambda c: runner(c, "sandbar").pop("terms")), "sandbar", "'terms' is a required property")
+        self.assertRefused(terms("sandbar", lambda t: t.clear()), "sandbar", "terms")
+        self.assertRefused(terms("sandbar", lambda t: t[1].pop("url")), "sandbar", "terms/1")
+        self.assertRefused(terms("sandbar", lambda t: t[1].update(url="http://example.org/LICENSE")), "sandbar", "terms/1/url")
+        self.assertRefused(terms("sandbar", lambda t: t[1].update(**{"from": "somewhere"})), "sandbar", "terms/1/from")
         # an unknown licence has no text to link to
         self.assertRefused(terms("larp-gimzzy", lambda t: next(x for x in t if x["licence"] == "unknown").update(url="https://example.org/")),
                            "larp-gimzzy", "terms/")
-        self.assertRefused(terms("darner", lambda t: t.reverse()), "darner", "own licence")
-        self.assertRefused(terms("darner", lambda t: t.append(dict(t[0]))), "darner", "own licence")
-        self.assertRefused(terms("darner", lambda t: t[0].update(licence="MIT")), "darner", "does not start with its licence 'GPL-3.0'")
-        self.assertRefused(terms("darner", lambda t: t.append(dict(t[1]))), "darner", "more than once")
+        self.assertRefused(terms("sandbar", lambda t: t.reverse()), "sandbar", "own licence")
+        self.assertRefused(terms("sandbar", lambda t: t.append(dict(t[0]))), "sandbar", "own licence")
+        self.assertRefused(terms("sandbar", lambda t: t[0].update(licence="MIT")), "sandbar", "does not start with its licence 'GPL-3.0-or-later'")
+        self.assertRefused(terms("sandbar", lambda t: t.append(dict(t[1]))), "sandbar", "more than once")
         self.assertRefused(terms("clancy", lambda t: [x.update(**{"from": "package"}) for x in t if x["from"] == "fetch"]),
                            "clancy", "fetches files for it")
-        self.assertRefused(terms("darner", lambda t: t[1].update(**{"from": "fetch"})), "darner", "fetches nothing for it")
-        self.assertRefused(terms("darner", lambda t: t[1].update(**{"from": "build"})), "darner", "not built from source")
+        self.assertRefused(terms("sandbar", lambda t: t[1].update(**{"from": "fetch"})), "sandbar", "fetches nothing for it")
+        self.assertRefused(terms("sandbar", lambda t: t[1].update(**{"from": "build"})), "sandbar", "not built from source")
         # a Linux prefix file is fetched too
         self.assertRefused(terms("larp", lambda t: [x.update(**{"from": "package"}) for x in t if x["from"] == "fetch"]),
                            "larp", "fetches files for it")

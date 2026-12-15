@@ -832,8 +832,8 @@ void TestInGame::shippedDesignSurfaces()
     m_s->settings.setGameOverride(garden.titleId(), QStringLiteral("runner"), QStringLiteral("darner"));
     GameSettingsPage* page = openSettings(garden);
     page->showCategory(SettingCategory::Performance);
-    QTRY_VERIFY_WITH_TIMEOUT(page->findChild<QComboBox*>(QStringLiteral("runnerSetting-fps")), 5000);
-    QVERIFY(page->findChild<QComboBox*>(QStringLiteral("runnerSetting-fps"))->isVisibleTo(page));
+    QTRY_VERIFY_WITH_TIMEOUT(page->findChild<QComboBox*>(QStringLiteral("runnerSetting-frameRate")), 5000);
+    QVERIFY(page->findChild<QComboBox*>(QStringLiteral("runnerSetting-frameRate"))->isVisibleTo(page));
 }
 
 void TestInGame::qualityPresetsShowAndApply()
@@ -918,30 +918,30 @@ void TestInGame::runnerChoicesArePerGame()
     QTRY_VERIFY_WITH_TIMEOUT(m_s->library.game(garden.titleId()).isValid(), 10000);
     GameSettingsPage* page = openSettings(garden);
     const QString id = garden.titleId();
-    QVERIFY2(!page->findChild<QComboBox*>(QStringLiteral("runnerSetting-fps")), "Core takes no runner choices");
+    QVERIFY2(!page->findChild<QComboBox*>(QStringLiteral("runnerSetting-frameRate")), "Core takes no runner choices");
 
     // Darner takes a frame cap for one game, and nothing is chosen until the player chooses
     m_s->settings.setGameOverride(id, QStringLiteral("runner"), QStringLiteral("darner"));
-    QTRY_VERIFY_WITH_TIMEOUT(page->findChild<QComboBox*>(QStringLiteral("runnerSetting-fps")), 5000);
+    QTRY_VERIFY_WITH_TIMEOUT(page->findChild<QComboBox*>(QStringLiteral("runnerSetting-frameRate")), 5000);
     page->showCategory(SettingCategory::Performance);
-    auto* fps = page->findChild<QComboBox*>(QStringLiteral("runnerSetting-fps"));
+    auto* fps = page->findChild<QComboBox*>(QStringLiteral("runnerSetting-frameRate"));
     QVERIFY2(fps->isVisibleTo(page), "the runner's row is shown in its category");
     QCOMPARE(fps->currentIndex(), 0);
     QVERIFY2(fps->itemText(0).startsWith(QStringLiteral("Default")), qPrintable(fps->itemText(0)));
     const int sixty = fps->findText(QStringLiteral("60"));
     QVERIFY(sixty > 0);
     fps->setCurrentIndex(sixty);
-    QTRY_COMPARE(m_s->settings.gameOverrides(id).value(QStringLiteral("fps")).toString(), QStringLiteral("16667"));
+    QTRY_COMPARE(m_s->settings.gameOverrides(id).value(QStringLiteral("frameRate")).toString(), QStringLiteral("60"));
     QTRY_COMPARE(fps->currentIndex(), sixty);
 
     // its Default takes the choice out of the game's overrides
     fps->setCurrentIndex(0);
-    QTRY_VERIFY(!m_s->settings.gameOverrides(id).contains(QStringLiteral("fps")));
+    QTRY_VERIFY(!m_s->settings.gameOverrides(id).contains(QStringLiteral("frameRate")));
 
     // a runner whose pin offers no switch of its own leaves the page without it again
     m_s->settings.setGameOverride(id, QStringLiteral("runner"), kStandIn);
-    QTRY_VERIFY_WITH_TIMEOUT(!page->findChild<QComboBox*>(QStringLiteral("runnerSetting-fps")), 5000);
-    QVERIFY2(!m_s->settings.gameOverrides(id).contains(QStringLiteral("fps")), "another runner's choice is left as it was");
+    QTRY_VERIFY_WITH_TIMEOUT(!page->findChild<QComboBox*>(QStringLiteral("runnerSetting-frameRate")), 5000);
+    QVERIFY2(!m_s->settings.gameOverrides(id).contains(QStringLiteral("frameRate")), "another runner's choice is left as it was");
 }
 
 // A long display name must not impose its whole width on the Library hero: its actions sit in the
