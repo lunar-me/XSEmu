@@ -243,6 +243,7 @@ private slots:
     void newerReleaseWithADigestIsAVerifiedUpdate();
     void aReleaseWithoutADigestIsUnverified();
     void theSameTagIsNotAnUpdate();
+    void aCopyAtThePinWithoutAFetchedFileIsOfferedThePinAgain();
     void aRateLimitKeepsThePreviousResultQuietly();
     void aNewerCommitOffersACommitUpdate();
     void theCacheIsReusedAndAManualCheckRefreshesIt();
@@ -403,6 +404,10 @@ void TestRunnerUpdate::installedRecord(const RunnerSpec& spec, const QString& ve
 {
     const QString exe = QDir(spec.installDir()).filePath(spec.executable);
     writeFile(exe, "installed build\n");
+    if (spec.install == RunnerSpec::Install::ReleaseAsset) {
+        for (const RunnerSpec::Fetch& fetch : spec.fetches)
+            writeFile(QDir(spec.installDir()).filePath(fetch.to), "fetched\n");
+    }
     writeFile(runnerJson(spec.id), QJsonDocument(QJsonObject{{QStringLiteral("id"), spec.id},
                                                               {QStringLiteral("version"), version},
                                                               {QStringLiteral("executable"), spec.executable},
@@ -481,6 +486,30 @@ void TestRunnerUpdate::theSameTagIsNotAnUpdate()
     QCOMPARE(st.state, RunnerManager::State::Installed);
     QVERIFY(st.updateVersion.isEmpty());
     QVERIFY(!st.updateFromUpstream);
+}
+
+// An entry that gains fetches at the same pin (a runtime a new option reads) offers that pin again to a
+// copy installed before them, and only while one of those files is missing.
+void TestRunnerUpdate::aCopyAtThePinWithoutAFetchedFileIsOfferedThePinAgain()
+{
+    auto manager = freshManager();
+    const QString id = QStringLiteral("clancy"); // a release the catalog adds fetches to, at its curated pin
+    const RunnerSpec* spec = Runners::find(id);
+    QVERIFY(spec);
+    QVERIFY(!spec->fetches.isEmpty());
+    installedRecord(*spec, spec->pinnedVersion());
+    QCOMPARE(manager->status(id).state, RunnerManager::State::Installed);
+
+    const QString fetched = QDir(spec->installDir()).filePath(spec->fetches.last().to);
+    QVERIFY(QFile::remove(fetched));
+    const RunnerManager::Status st = manager->status(id);
+    QCOMPARE(st.state, RunnerManager::State::UpdateAvailable);
+    QCOMPARE(st.updateVersion, spec->pinnedVersion());
+    QVERIFY(!st.updateFromUpstream);
+    QVERIFY(st.updateVerified);
+
+    installedRecord(*spec, spec->pinnedVersion());
+    QCOMPARE(manager->status(id).state, RunnerManager::State::Installed);
 }
 
 void TestRunnerUpdate::aRateLimitKeepsThePreviousResultQuietly()
