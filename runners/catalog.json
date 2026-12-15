@@ -8329,7 +8329,7 @@
           "category": "controls",
           "on": false,
           "environment": ["JAXE_INPUT_BACKEND=steam-controller-support"],
-          "description": "JAXE_INPUT_BACKEND=steam-controller-support: controllers read through Steam Input with jaxe's own action layout (bin\\steam-controller-support), for pads Steam supports. Steam must be running; it loads Valve's steam_api64.dll from the package."
+          "description": "Controllers read through Steam Input with jaxe's own action layout (the steam-controller-support folder in bin), for pads Steam supports. Steam must be running; it loads Valve's steam_api64.dll from the package. Sets JAXE_INPUT_BACKEND to steam-controller-support."
         },
         {
           "key": "firstPerson",
@@ -8523,7 +8523,7 @@
         },
         {
           "key": "perfPanelCorner",
-          "label": "Performance panel corner",
+          "label": "F9 panel corner",
           "category": "display",
           "variable": "JAXE_PERF_CORNER",
           "description": "JAXE_PERF_CORNER: the corner of the screen the F9 performance panel sits in.",
@@ -9603,7 +9603,7 @@
           "key": "fullscreen",
           "label": "Borderless fullscreen",
           "category": "display",
-          "description": "A frameless window that covers its monitor (DARNER_DISPLAY_MODE=borderless), as its author's launchers start it. Off: what its F1 menu chose. Alt+Enter switches it in the game.",
+          "description": "A frameless window that covers its monitor (DARNER_DISPLAY_MODE set to borderless), as its author's launchers start it. Off: what its F1 menu chose. Alt+Enter switches it in the game.",
           "on": false,
           "environment": ["DARNER_DISPLAY_MODE=borderless"]
         },
