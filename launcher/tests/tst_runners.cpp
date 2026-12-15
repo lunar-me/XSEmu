@@ -798,7 +798,7 @@ void TestRunners::larpGimzzyLaunchesAsItsPackage()
                                                              {{QStringLiteral("resolution"), QStringLiteral("3440x1440")}, {QStringLiteral("rayTracing"), QStringLiteral("reduced")},
                                                               {QStringLiteral("recordingThreads"), QStringLiteral("5")}, {QStringLiteral("frameRate"), QStringLiteral("40")}});
     const QProcessEnvironment rows = g->processEnvironment(lockhart, {{QStringLiteral("hdr10"), true}, {QStringLiteral("firstPerson"), true},
-                                                                       {QStringLiteral("mfgUnlocker"), true}}, false,
+                                                                       {QStringLiteral("mfgUnlocker"), true}, {QStringLiteral("padsThroughSdl"), true}}, false,
                                                            {{QStringLiteral("frameRate"), QStringLiteral("144")}, {QStringLiteral("weatherFix"), QStringLiteral("0")},
                                                             {QStringLiteral("dlssModel"), QStringLiteral("K")}});
     qunsetenv("LARP_WEATHER_FIX");
@@ -809,17 +809,21 @@ void TestRunners::larpGimzzyLaunchesAsItsPackage()
     qunsetenv("LARP_RAY_TRACING");
     qunsetenv("LARP_PIPELINE_WAIT");
     qunsetenv("LARP_SAMPLER_ORDER");
-    // V4.7's launch.ps1: bin\extra-env.txt's seven switches, no frame-rate cap or size of its own (F10's), and
-    // the samplers made in a fixed order, which the forge's main turned back on after the release
+    // V4.8's launch.ps1: bin\extra-env.txt's seven switches and no frame-rate cap or size of its own (F10's);
+    // the samplers' fixed order is larp.exe's own default since V4.8, so it is cleared like the rest
     const QStringList author = QStringList{QStringLiteral("LARP_ASYNC_GRACE"), QStringLiteral("LARP_AUDIO_BUFFER_MS"), QStringLiteral("LARP_COMPILE_ASYNC"), QStringLiteral("LARP_KEEP_SIBLINGS"), QStringLiteral("LARP_SLFG_MATRICES"), QStringLiteral("LARP_URGENT_HELP"), QStringLiteral("LARP_URGENT_THREADS")};
-    const QStringList always{QStringLiteral("LARP_CACHE_DIR"), QStringLiteral("LARP_DATA_DIR"), QStringLiteral("LARP_DLSS_PATH"), QStringLiteral("LARP_FSR_PATH"), QStringLiteral("LARP_MFG_UNLOCKER"), QStringLiteral("LARP_OWNED"), QStringLiteral("LARP_SAMPLER_ORDER")};
+    const QStringList always{QStringLiteral("LARP_CACHE_DIR"), QStringLiteral("LARP_DATA_DIR"), QStringLiteral("LARP_DLSS_PATH"), QStringLiteral("LARP_FSR_PATH"), QStringLiteral("LARP_MFG_UNLOCKER")};
     QStringList atDefaults = always + author + QStringList{QStringLiteral("LARP_MNK_BINDINGS")};
     atDefaults.sort();
     QCOMPARE(larpNames(defaults), atDefaults);
-    // nothing the launcher inherited reaches the run: no add-on is owned, and the package's MFG Unlocker stays off unless chosen
-    QCOMPARE(defaults.value(QStringLiteral("LARP_OWNED")), QStringLiteral("none"));
+    // nothing the launcher inherited reaches the run: LARP_OWNED is cleared and never set, so no add-on is owned,
+    // and the fetched MFG Unlocker stays off unless chosen
+    QVERIFY(g->clearEnvironment.contains(QStringLiteral("LARP_OWNED")));
+    QVERIFY(g->clearEnvironment.contains(QStringLiteral("LARP_SAMPLER_ORDER")));
+    for (const auto& variable : g->environment)
+        QVERIFY(variable.first != QLatin1String("LARP_OWNED") && variable.first != QLatin1String("LARP_SAMPLER_ORDER"));
+    QVERIFY(!defaults.contains(QStringLiteral("LARP_OWNED")));
     QCOMPARE(defaults.value(QStringLiteral("LARP_MFG_UNLOCKER")), QStringLiteral("off"));
-    QCOMPARE(defaults.value(QStringLiteral("LARP_SAMPLER_ORDER")), QStringLiteral("1"));
     QCOMPARE(defaults.value(QStringLiteral("LARP_COMPILE_ASYNC")), QStringLiteral("1"));
     QCOMPARE(defaults.value(QStringLiteral("LARP_AUDIO_BUFFER_MS")), QStringLiteral("250"));
     QCOMPARE(defaults.value(QStringLiteral("LARP_ASYNC_GRACE")), QStringLiteral("8"));
@@ -827,11 +831,11 @@ void TestRunners::larpGimzzyLaunchesAsItsPackage()
     auto slashes = [](QString path) { return path.replace(QLatin1Char('\\'), QLatin1Char('/')); };
     QCOMPARE(slashes(defaults.value(QStringLiteral("LARP_MNK_BINDINGS"))), slashes(bin + QStringLiteral("/bindings.ini")));
     QCOMPARE(slashes(defaults.value(QStringLiteral("LARP_DLSS_PATH"))), slashes(bin + QStringLiteral("/dlss")));
-    // play-safe.cmd's start, with the extra switches off as it skips extra-env.txt, and the detailed log
-    QStringList safe = always + QStringList{QStringLiteral("LARP_CARD_TIMES"), QStringLiteral("LARP_DEFAULTS"), QStringLiteral("LARP_FRAME_RATE"), QStringLiteral("LARP_GRAPHICS"), QStringLiteral("LARP_LOG"), QStringLiteral("LARP_PIPELINE_STARTUP_WAIT"), QStringLiteral("LARP_RAY_TRACING"), QStringLiteral("LARP_RESOLUTION"), QStringLiteral("LARP_SUBRENDER_WORKERS")};
+    // the package's Safe start, with the extra switches off as it skips extra-env.txt, and the detailed log
+    QStringList safe = always + QStringList{QStringLiteral("LARP_CARD_TIMES"), QStringLiteral("LARP_DEFAULTS"), QStringLiteral("LARP_FRAME_RATE"), QStringLiteral("LARP_GRAPHICS"), QStringLiteral("LARP_LOG"), QStringLiteral("LARP_PIPELINE_STARTUP_WAIT"), QStringLiteral("LARP_QUEUE_LOCK"), QStringLiteral("LARP_RAY_TRACING"), QStringLiteral("LARP_RESOLUTION"), QStringLiteral("LARP_SUBRENDER_WORKERS")};
     safe.sort();
     QCOMPARE(larpNames(chosen), safe);
-    QCOMPARE(chosen.value(QStringLiteral("LARP_OWNED")), QStringLiteral("none"));
+    QCOMPARE(chosen.value(QStringLiteral("LARP_QUEUE_LOCK")), QStringLiteral("1"));
     QCOMPARE(chosen.value(QStringLiteral("LARP_RESOLUTION")), QStringLiteral("3440x1440"));
     QCOMPARE(chosen.value(QStringLiteral("LARP_RAY_TRACING")), QStringLiteral("reduced"));
     QCOMPARE(chosen.value(QStringLiteral("LARP_SUBRENDER_WORKERS")), QStringLiteral("5"));
@@ -842,11 +846,11 @@ void TestRunners::larpGimzzyLaunchesAsItsPackage()
     QCOMPARE(chosen.value(QStringLiteral("LARP_LOG")), QStringLiteral("info,larp=trace"));
     QCOMPARE(chosen.value(QStringLiteral("LARP_CARD_TIMES")), QStringLiteral("1"));
     // larp.exe's own weather fix stays on unless turned off, and HDR10, first person and the DLSS model only when chosen
-    QStringList withRows = always + author + QStringList{QStringLiteral("LARP_DLSS_PRESET"), QStringLiteral("LARP_FIRST_PERSON"), QStringLiteral("LARP_FRAME_RATE"), QStringLiteral("LARP_HDR"), QStringLiteral("LARP_MNK_BINDINGS"), QStringLiteral("LARP_WEATHER_FIX")};
+    QStringList withRows = always + author + QStringList{QStringLiteral("LARP_DLSS_PRESET"), QStringLiteral("LARP_DS_HID"), QStringLiteral("LARP_FIRST_PERSON"), QStringLiteral("LARP_FRAME_RATE"), QStringLiteral("LARP_HDR"), QStringLiteral("LARP_MNK_BINDINGS"), QStringLiteral("LARP_WEATHER_FIX")};
     withRows.sort();
     QCOMPARE(larpNames(rows), withRows);
     QCOMPARE(rows.value(QStringLiteral("LARP_MFG_UNLOCKER")), QStringLiteral("on"));
-    QCOMPARE(rows.value(QStringLiteral("LARP_OWNED")), QStringLiteral("none"));
+    QCOMPARE(rows.value(QStringLiteral("LARP_DS_HID")), QStringLiteral("0"));
     QCOMPARE(rows.value(QStringLiteral("LARP_FRAME_RATE")), QStringLiteral("144"));
     QCOMPARE(rows.value(QStringLiteral("LARP_WEATHER_FIX")), QStringLiteral("0"));
     QCOMPARE(rows.value(QStringLiteral("LARP_DLSS_PRESET")), QStringLiteral("K"));
