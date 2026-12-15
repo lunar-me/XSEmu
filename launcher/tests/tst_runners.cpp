@@ -915,17 +915,18 @@ void TestRunners::larpGimzzyLaunchesAsItsPackage()
     // V4.8's launch.ps1: bin\extra-env.txt's seven switches and no frame-rate cap or size of its own (F10's);
     // the samplers' fixed order is larp.exe's own default since V4.8, so it is cleared like the rest
     const QStringList author = QStringList{QStringLiteral("LARP_ASYNC_GRACE"), QStringLiteral("LARP_AUDIO_BUFFER_MS"), QStringLiteral("LARP_COMPILE_ASYNC"), QStringLiteral("LARP_KEEP_SIBLINGS"), QStringLiteral("LARP_SLFG_MATRICES"), QStringLiteral("LARP_URGENT_HELP"), QStringLiteral("LARP_URGENT_THREADS")};
-    const QStringList always{QStringLiteral("LARP_CACHE_DIR"), QStringLiteral("LARP_DATA_DIR"), QStringLiteral("LARP_DLSS_PATH"), QStringLiteral("LARP_FSR_PATH"), QStringLiteral("LARP_MFG_UNLOCKER")};
+    const QStringList always{QStringLiteral("LARP_CACHE_DIR"), QStringLiteral("LARP_DATA_DIR"), QStringLiteral("LARP_DLSS_PATH"), QStringLiteral("LARP_FSR_PATH"), QStringLiteral("LARP_MFG_UNLOCKER"), QStringLiteral("LARP_OWNED")};
     QStringList atDefaults = always + author + QStringList{QStringLiteral("LARP_MNK_BINDINGS")};
     atDefaults.sort();
     QCOMPARE(larpNames(defaults), atDefaults);
-    // nothing the launcher inherited reaches the run: LARP_OWNED is cleared and never set, so no add-on is owned,
+    // nothing the launcher inherited reaches the run: LARP_OWNED is always none, an id no add-on has, so no add-on
+    // is owned by V4.8 or by an older copy still installed (4.0.0 took two paid add-ons' ids when it was unset),
     // and the fetched MFG Unlocker stays off unless chosen
-    QVERIFY(g->clearEnvironment.contains(QStringLiteral("LARP_OWNED")));
     QVERIFY(g->clearEnvironment.contains(QStringLiteral("LARP_SAMPLER_ORDER")));
     for (const auto& variable : g->environment)
-        QVERIFY(variable.first != QLatin1String("LARP_OWNED") && variable.first != QLatin1String("LARP_SAMPLER_ORDER"));
-    QVERIFY(!defaults.contains(QStringLiteral("LARP_OWNED")));
+        QVERIFY(variable.first != QLatin1String("LARP_SAMPLER_ORDER"));
+    for (const QProcessEnvironment& env : {defaults, chosen, rows})
+        QCOMPARE(env.value(QStringLiteral("LARP_OWNED")), QStringLiteral("none"));
     QCOMPARE(defaults.value(QStringLiteral("LARP_MFG_UNLOCKER")), QStringLiteral("off"));
     QCOMPARE(defaults.value(QStringLiteral("LARP_COMPILE_ASYNC")), QStringLiteral("1"));
     QCOMPARE(defaults.value(QStringLiteral("LARP_AUDIO_BUFFER_MS")), QStringLiteral("250"));
