@@ -1511,10 +1511,10 @@ void TestRunnerCatalog::vodkaIsItsAuthorsGitHubPackageWithTheFilesItsLauncherFet
                             "dlss-int8/dlssg_sm86/runtime/nvngx_dlssg.dll", "streamline/sl.interposer.dll", "streamline/sl.common.dll",
                             "streamline/sl.dlss_g.dll", "streamline/sl.reflex.dll", "streamline/sl.pcl.dll", "streamline/nvngx_dlssg.dll",
                             "mfg/MFGUnlocker.dll", "fsr/amd_fidelityfx_loader_dx12.dll", "fsr/amd_fidelityfx_upscaler_dx12.dll",
-                            "fsr/amd_fidelityfx_framegeneration_dx12.dll"})
+                            "fsr/amd_fidelityfx_framegeneration_dx12.dll", "xess/libxess.dll", "xess/libxess_fg.dll", "xess/libxell.dll"})
         QVERIFY2(places.contains(QString::fromLatin1(dll)), dll);
     // a licence beside every folder of third-party files, and SDL3's beside its DLL
-    for (const char* folder : {"D3D12/", "dlss/", "dlss-int8/", "streamline/", "mfg/", "fsr/", "sdl3-"}) {
+    for (const char* folder : {"D3D12/", "dlss/", "dlss-int8/", "streamline/", "mfg/", "fsr/", "xess/", "sdl3-"}) {
         QVERIFY2(std::any_of(places.cbegin(), places.cend(), [folder](const QString& to) {
                      return to.startsWith(QLatin1String(folder)) && to.contains(QLatin1String("icense"), Qt::CaseInsensitive);
                  }),
@@ -1530,7 +1530,7 @@ void TestRunnerCatalog::vodkaIsItsAuthorsGitHubPackageWithTheFilesItsLauncherFet
     }
     for (const RunnerSpec::Setting& s : vodka.settings)
         set << s.variable;
-    for (const char* name : {"LARP_CACHE_DIR", "LARP_DATA_DIR", "LARP_DLSS_PATH", "LARP_FSR_PATH", "LARP_STREAMLINE_DIR", "LARP_DLSS_INT8_DIR"})
+    for (const char* name : {"LARP_CACHE_DIR", "LARP_DATA_DIR", "LARP_DLSS_PATH", "LARP_FSR_PATH", "LARP_XESS_PATH", "LARP_STREAMLINE_DIR", "LARP_DLSS_INT8_DIR"})
         QVERIFY2(set.contains(QString::fromLatin1(name)), name);
     QVERIFY(!set.join(QLatin1Char(' ')).contains(QLatin1String("OWNED")));
     QVERIFY(vodka.clearEnvironment.contains(QStringLiteral("LARP_OWNED")));

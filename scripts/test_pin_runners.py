@@ -938,7 +938,8 @@ class Clancy(unittest.TestCase):
 
 
 class Vodka(unittest.TestCase):
-    """The catalog's own VODKA pin: its zip keeps one name in every release, and its fetches are no pin."""
+    """The catalog's own VODKA pin: its zip keeps one name in every release, its fetches are no pin, and the
+    runtime list in its zip (fetchLists) holds the pin when a release changes it."""
 
     def setUp(self):
         self.catalog = runner_catalog.load()
@@ -980,6 +981,13 @@ class Vodka(unittest.TestCase):
             hashes = pin_runners.inner_hashes(archive, "vodka-win64.zip", "vodka.exe", ["vodka.exe", "shader-replace/a.dxil"])
         self.assertEqual(hashes, {"vodka.exe": hashlib.sha256(b"program").hexdigest(),
                                   "shader-replace/a.dxil": hashlib.sha256(b"shader").hexdigest()})
+
+    def test_it_moves_only_while_its_runtime_list_stays_the_same(self):
+        self.assertEqual(self.pin.fetch_lists, ("scripts/get-runtimes.ps1",))
+        same = dict(self.pin.inner_files, **{"vodka.exe": "ef" * 32})
+        self.assertEqual(pin_runners.changed_fetch_lists(self.pin, same), [])
+        changed = dict(same, **{"scripts/get-runtimes.ps1": "12" * 32})
+        self.assertEqual(pin_runners.changed_fetch_lists(self.pin, changed), ["scripts/get-runtimes.ps1"])
 
     def test_a_change_to_its_fetches_is_not_a_pin_change(self):
         after = copy.deepcopy(self.catalog)
