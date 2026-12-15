@@ -681,8 +681,9 @@ void TestRunners::jaxeLaunchesAsItsAuthorsLauncherAndClaimsNoAddOn()
         QVERIFY2(s.variable != QLatin1String("JAXE_OWNED_ADDONS"), qPrintable(s.key));
 }
 
-// larp (AMD) starts the way its package's bin/launch.ps1 does: larp's launch, plus the options.ini
-// switches that script turns into LARP_* variables, each unset at its default so the card decides;
+// larp (AMD) starts the way its package's bin/launch2.ps1 does: larp's launch, plus the options.ini and
+// launcher.ini switches that script turns into LARP_* variables, each unset at its default so the card decides;
+// Intel's XeSS frame generation files are fetched where larp.exe looks for them, LARP_OWNED never reaches it,
 // its withdrawn and test releases are never offered, and an update empties the translated shaders.
 void TestRunners::larpAmdLaunchesAsItsRelease()
 {
@@ -715,29 +716,63 @@ void TestRunners::larpAmdLaunchesAsItsRelease()
     qputenv("LARP_HEAP_FIRST_LANE", "1");
     qputenv("LARP_HOST_MAX_WAVE", "32");
     qputenv("LARP_SHADER_REPLACE", "0");
+    qputenv("LARP_OWNED", "9PN4LLBR8RCH");
     const QProcessEnvironment defaults = l->processEnvironment(lockhart, {}, false);
     const QProcessEnvironment chosen = l->processEnvironment(lockhart,
                                                              {{QStringLiteral("darnerMouse"), true}, {QStringLiteral("gpuDebug"), false}, {QStringLiteral("fgHudInFrames"), true},
-                                                              {QStringLiteral("pipelineHold"), true}, {QStringLiteral("keepGameTaa"), true}, {QStringLiteral("bindingsOnly"), true}},
+                                                              {QStringLiteral("pipelineHold"), true}, {QStringLiteral("keepGameTaa"), true}, {QStringLiteral("bindingsOnly"), true},
+                                                              {QStringLiteral("fgEdgeFade"), true}, {QStringLiteral("fgCarFixOff"), true}, {QStringLiteral("deferLists"), false},
+                                                              {QStringLiteral("hdr"), true}},
                                                              false,
                                                              {{QStringLiteral("heapFirstLane"), QStringLiteral("0")}, {QStringLiteral("waveLanes"), QStringLiteral("64")},
                                                               {QStringLiteral("fsrFgVersion"), QStringLiteral("3.1")}, {QStringLiteral("frameRate"), QStringLiteral("40")},
                                                               {QStringLiteral("cpuCores"), QStringLiteral("free")}, {QStringLiteral("compileThreads"), QStringLiteral("8")},
-                                                              {QStringLiteral("antiLag2"), QStringLiteral("0")}, {QStringLiteral("prompts"), QStringLiteral("keys")}});
+                                                              {QStringLiteral("antiLag2"), QStringLiteral("0")}, {QStringLiteral("prompts"), QStringLiteral("keys")},
+                                                              {QStringLiteral("xessFg"), QStringLiteral("2")}, {QStringLiteral("hdrPaperWhite"), QStringLiteral("200")},
+                                                              {QStringLiteral("perfOverlay"), QStringLiteral("mini")}, {QStringLiteral("pipelineWait"), QStringLiteral("8")},
+                                                              {QStringLiteral("recordPriority"), QStringLiteral("off")}, {QStringLiteral("listPriority"), QStringLiteral("highest")},
+                                                              {QStringLiteral("joinWake"), QStringLiteral("1")}, {QStringLiteral("unpackThreads"), QStringLiteral("8")}});
     qunsetenv("LARP_HEAP_FIRST_LANE");
     qunsetenv("LARP_HOST_MAX_WAVE");
     qunsetenv("LARP_SHADER_REPLACE");
-    // 4.6.1's launch.ps1: GPU crash data on and every CPU thread building the shaders by default, HUD-less
-    // frame generation left to larp.exe (on unless LARP_FG_HUDLESS=0), and no frame-rate cap unless one is chosen
-    QCOMPARE(larpNames(defaults), (QStringList{QStringLiteral("LARP_CACHE_DIR"), QStringLiteral("LARP_D3D12_DRED"), QStringLiteral("LARP_DATA_DIR"), QStringLiteral("LARP_DLSS_PATH"),
-                                               QStringLiteral("LARP_FSR_PATH"), QStringLiteral("LARP_PRELOAD_THREADS")}));
+    qunsetenv("LARP_OWNED");
+    // 4.7.3's launch2.ps1: GPU crash data on, every CPU thread building the shaders, no screen-edge fade, the
+    // recording threads raised and the draw lists translated by larp's threads by default; HUD-less frame
+    // generation and the car fix left to larp.exe (on unless set to 0), and no frame-rate cap unless one is chosen
+    QCOMPARE(larpNames(defaults), (QStringList{QStringLiteral("LARP_CACHE_DIR"), QStringLiteral("LARP_D3D12_DRED"), QStringLiteral("LARP_DATA_DIR"), QStringLiteral("LARP_DEFER_LISTS"),
+                                               QStringLiteral("LARP_DLSS_PATH"), QStringLiteral("LARP_FG_EDGE_FIX"), QStringLiteral("LARP_FSR_PATH"), QStringLiteral("LARP_PRELOAD_THREADS"),
+                                               QStringLiteral("LARP_RECORD_PRIORITY")}));
     QCOMPARE(defaults.value(QStringLiteral("LARP_D3D12_DRED")), QStringLiteral("1"));
     QCOMPARE(defaults.value(QStringLiteral("LARP_PRELOAD_THREADS")), QStringLiteral("max"));
+    QCOMPARE(defaults.value(QStringLiteral("LARP_FG_EDGE_FIX")), QStringLiteral("0"));
+    QCOMPARE(defaults.value(QStringLiteral("LARP_RECORD_PRIORITY")), QStringLiteral("on"));
+    QCOMPARE(defaults.value(QStringLiteral("LARP_DEFER_LISTS")), QStringLiteral("1"));
     QCOMPARE(larpNames(chosen), (QStringList{QStringLiteral("LARP_ANTILAG2"), QStringLiteral("LARP_BINDINGS_ONLY"), QStringLiteral("LARP_CACHE_DIR"), QStringLiteral("LARP_CORES"),
-                                             QStringLiteral("LARP_DATA_DIR"), QStringLiteral("LARP_DLSS_PATH"), QStringLiteral("LARP_FG_HUDLESS"), QStringLiteral("LARP_FRAME_RATE"),
-                                             QStringLiteral("LARP_FSR_FG_VERSION"), QStringLiteral("LARP_FSR_PATH"), QStringLiteral("LARP_HEAP_FIRST_LANE"), QStringLiteral("LARP_HOST_MAX_WAVE"),
-                                             QStringLiteral("LARP_KEEP_GAME_TAA"), QStringLiteral("LARP_MNK"), QStringLiteral("LARP_PIPELINE_HOLD"), QStringLiteral("LARP_PRELOAD_THREADS"),
-                                             QStringLiteral("LARP_PROMPTS")}));
+                                             QStringLiteral("LARP_DATA_DIR"), QStringLiteral("LARP_DLSS_PATH"), QStringLiteral("LARP_DSTORAGE_WORKERS"), QStringLiteral("LARP_FG_CAR_FIX"),
+                                             QStringLiteral("LARP_FG_EDGE_FIX"), QStringLiteral("LARP_FG_HUDLESS"), QStringLiteral("LARP_FRAME_RATE"), QStringLiteral("LARP_FSR_FG_VERSION"),
+                                             QStringLiteral("LARP_FSR_PATH"), QStringLiteral("LARP_HDR"), QStringLiteral("LARP_HDR_PAPER_WHITE"), QStringLiteral("LARP_HEAP_FIRST_LANE"),
+                                             QStringLiteral("LARP_HOST_MAX_WAVE"), QStringLiteral("LARP_JOIN_WAKE"), QStringLiteral("LARP_KEEP_GAME_TAA"), QStringLiteral("LARP_MNK"),
+                                             QStringLiteral("LARP_PERF_OVERLAY"), QStringLiteral("LARP_PIPELINE_HOLD"), QStringLiteral("LARP_PIPELINE_WAIT_MS"),
+                                             QStringLiteral("LARP_PRELOAD_THREADS"), QStringLiteral("LARP_PROMPTS"), QStringLiteral("LARP_RECORD_PRIORITY"),
+                                             QStringLiteral("LARP_THIN_PRIORITY"), QStringLiteral("LARP_XESS_FG")}));
+    QCOMPARE(chosen.value(QStringLiteral("LARP_FG_EDGE_FIX")), QStringLiteral("1"));
+    QCOMPARE(chosen.value(QStringLiteral("LARP_FG_CAR_FIX")), QStringLiteral("0"));
+    QCOMPARE(chosen.value(QStringLiteral("LARP_RECORD_PRIORITY")), QStringLiteral("off"));
+    QCOMPARE(chosen.value(QStringLiteral("LARP_XESS_FG")), QStringLiteral("2"));
+    QCOMPARE(chosen.value(QStringLiteral("LARP_HDR")), QStringLiteral("1"));
+    QCOMPARE(chosen.value(QStringLiteral("LARP_HDR_PAPER_WHITE")), QStringLiteral("200"));
+    QCOMPARE(chosen.value(QStringLiteral("LARP_PERF_OVERLAY")), QStringLiteral("mini"));
+    QCOMPARE(chosen.value(QStringLiteral("LARP_PIPELINE_WAIT_MS")), QStringLiteral("8"));
+    QCOMPARE(chosen.value(QStringLiteral("LARP_THIN_PRIORITY")), QStringLiteral("highest"));
+    QCOMPARE(chosen.value(QStringLiteral("LARP_JOIN_WAKE")), QStringLiteral("1"));
+    QCOMPARE(chosen.value(QStringLiteral("LARP_DSTORAGE_WORKERS")), QStringLiteral("8"));
+    QVERIFY(l->clearEnvironment.contains(QStringLiteral("LARP_OWNED")));
+    // larp.exe loads Intel's frame generation DLLs from xess\ beside it, where launch2.ps1 downloads them
+    QStringList fetched;
+    for (const RunnerSpec::Fetch& f : l->fetches)
+        fetched << f.to;
+    for (const char* to : {"bin/xess/libxess_fg.dll", "bin/xess/libxell.dll", "bin/xess/LICENSE.txt"})
+        QVERIFY2(fetched.contains(QLatin1String(to)), to);
     QCOMPARE(chosen.value(QStringLiteral("LARP_HEAP_FIRST_LANE")), QStringLiteral("0"));
     QCOMPARE(chosen.value(QStringLiteral("LARP_HOST_MAX_WAVE")), QStringLiteral("64"));
     QCOMPARE(chosen.value(QStringLiteral("LARP_FSR_FG_VERSION")), QStringLiteral("3.1"));
