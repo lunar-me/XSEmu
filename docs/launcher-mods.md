@@ -33,7 +33,7 @@ Each catalog entry declares it in `mods` (`runners/catalog.schema.json`): `gameF
 | larp (Community) | Linked folder | `.dll`, `.asi` in `{installDir}/Larp/mods` | The same loader in newer code (`mods.rs`), plus a `winmm.dll` proxy beside larp.exe |
 | larp (Community, AMD) | Linked folder | `.dll`, `.asi` in `{installDir}/Larp/mods` | larp (Community)'s AMD build from the same release: the same loader |
 | SandBar | Linked folder | `.dll` in `{runnerDir}/mods` | Loads every `.dll` in `<home>\mods` before the title starts, home being `VICTORY_HOME`, which the catalog sets to `{runnerDir}` (`apps/victory/src/play.rs`) |
-| Darner | Linked folder | `.dll` in `{runnerDir}/mods` | The same under `DARNER_HOME` (`apps/darner/src/play.rs`, README) |
+| Darner | Linked folder | `.dll`, `.asi` in `{installDir}/mods` | Its new base's loader (`apps/darner/src/mods.rs`): every `.dll`/`.asi` in `mods\` beside `darner.exe`, in the folder above it and in `%LOCALAPPDATA%\darner\mods` before the title starts (`DARNER_NO_MODS=1` turns it off; `.asi` files beside a `ViceHook.dll` are left to it) |
 | LITE 4 GB (VIctory-LITE) | Linked folder | None: no plugin loader | Mounts the folder it is given (`run.rs`); no mods, plugin or proxy code at the pin |
 
 The MFG Unlocker switches that SandBar and Darner offer stay off in the catalog, as before.

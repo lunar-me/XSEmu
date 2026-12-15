@@ -109,7 +109,7 @@ private slots:
     void darnerRunner();
     void aReplacedRunnerInstallsNoMore();
     void aRunnerOnAForgeIsFetchedFromIt();
-    void darnerCarriesVictoryNvidiaSettings();
+    void darnerNoLongerCarriesVictoryNvidiaSettings();
     void sandbarRunner();
     void optionAndSettingVariablesAreNeverInherited();
     void sandbarSettingsReachItsRuns();
@@ -620,8 +620,8 @@ void TestRunners::vodkaRdnaLaunchesAsItsAuthorsLauncherAndClaimsNoAddOn()
 }
 
 // jaxe starts the way its author's jaxe.ps1 does (Start-Game, Get-Launch): only its own JAXE_* variables,
-// the shader options that launcher always passes, the budgets before "--" and -skipToIIS after it by
-// default. Its store claims two paid add-ons unless JAXE_OWNED_ADDONS=0, which that launcher leaves
+// the shader, thread-priority and memory options that launcher passes on every card, Anti-Lag 2 on, the
+// budgets before "--" and -skipToIIS after it by default. Its store claims two paid add-ons unless JAXE_OWNED_ADDONS=0, which that launcher leaves
 // unset by default: here it is always 0, even when the launcher's own environment says otherwise.
 void TestRunners::jaxeLaunchesAsItsAuthorsLauncherAndClaimsNoAddOn()
 {
@@ -655,20 +655,25 @@ void TestRunners::jaxeLaunchesAsItsAuthorsLauncherAndClaimsNoAddOn()
         names.sort();
         return names;
     };
-    const QStringList always{QStringLiteral("JAXE_CACHE_DIR"), QStringLiteral("JAXE_DATA_DIR"), QStringLiteral("JAXE_DLSS_PATH"), QStringLiteral("JAXE_FEED_DIRECT"),
-                             QStringLiteral("JAXE_FSR_PATH"), QStringLiteral("JAXE_OWNED_ADDONS"), QStringLiteral("JAXE_SHADER_OPT"), QStringLiteral("JAXE_XESS_PATH")};
-    QStringList withSmooth = always + QStringList{QStringLiteral("JAXE_PIPELINE_SMOOTH")};
-    withSmooth.sort();
-    QCOMPARE(jaxeNames(defaults), withSmooth);
+    const QStringList always{QStringLiteral("JAXE_CACHE_DIR"),    QStringLiteral("JAXE_DATA_DIR"),     QStringLiteral("JAXE_DLSS_PATH"),
+                             QStringLiteral("JAXE_FEED_DIRECT"),  QStringLiteral("JAXE_FSR_PATH"),     QStringLiteral("JAXE_MEMORY_ORPHANS"),
+                             QStringLiteral("JAXE_OWNED_ADDONS"), QStringLiteral("JAXE_SHADER_OPT"),   QStringLiteral("JAXE_TITLE_PRIO_CLAMP"),
+                             QStringLiteral("JAXE_XESS_PATH")};
+    QStringList withDefaults = always + QStringList{QStringLiteral("JAXE_ANTILAG2"), QStringLiteral("JAXE_PIPELINE_SMOOTH")};
+    withDefaults.sort();
+    QCOMPARE(jaxeNames(defaults), withDefaults);
     QCOMPARE(defaults.value(QStringLiteral("JAXE_OWNED_ADDONS")), QStringLiteral("0"));
     QCOMPARE(chosen.value(QStringLiteral("JAXE_OWNED_ADDONS")), QStringLiteral("0"));
     QCOMPARE(defaults.value(QStringLiteral("JAXE_SHADER_OPT")), QStringLiteral("200959"));
+    QCOMPARE(defaults.value(QStringLiteral("JAXE_TITLE_PRIO_CLAMP")), QStringLiteral("1"));
+    QCOMPARE(defaults.value(QStringLiteral("JAXE_MEMORY_ORPHANS")), QStringLiteral("1"));
+    QCOMPARE(defaults.value(QStringLiteral("JAXE_ANTILAG2")), QStringLiteral("1"));
     const auto inInstall = [j](const QString& path) { return QDir::toNativeSeparators(QDir(j->installDir()).filePath(path)); };
     const auto native = [](QString value) { return QDir::toNativeSeparators(value.replace(QLatin1Char('\\'), QLatin1Char('/'))); };
     QCOMPARE(native(defaults.value(QStringLiteral("JAXE_XESS_PATH"))), inInstall(QStringLiteral("bin/xess")));
     QCOMPARE(native(defaults.value(QStringLiteral("JAXE_DATA_DIR"))), QDir::toNativeSeparators(QDir(j->homeDir()).filePath(QStringLiteral("data"))));
-    QStringList withChoices = always + QStringList{QStringLiteral("JAXE_EVEN_PACING"), QStringLiteral("JAXE_FRAME_GENERATION"), QStringLiteral("JAXE_FRAME_GENERATOR"),
-                                                   QStringLiteral("JAXE_UPSCALER")};
+    QStringList withChoices = always + QStringList{QStringLiteral("JAXE_ANTILAG2"), QStringLiteral("JAXE_EVEN_PACING"), QStringLiteral("JAXE_FRAME_GENERATION"),
+                                                   QStringLiteral("JAXE_FRAME_GENERATOR"), QStringLiteral("JAXE_UPSCALER")};
     withChoices.sort();
     QCOMPARE(jaxeNames(chosen), withChoices);
     QCOMPARE(chosen.value(QStringLiteral("JAXE_FRAME_GENERATOR")), QStringLiteral("fsr"));
@@ -1140,49 +1145,60 @@ void TestRunners::darnerRunner()
     QCOMPARE(dn->executable, QStringLiteral("darner.exe"));
     QCOMPARE(dn->assetName, dn->executable);
     const QString release = QStringLiteral("/releases/download/") + dn->releaseTag + QStringLiteral("/darner.exe");
-    QCOMPARE(dn->downloadUrls(), (QStringList{QStringLiteral("https://git.gtahub.st/TrustNo1/Darner") + release,
-                                              QStringLiteral("https://git.gtahub.st/github/codeberg.org--TrustNo1-Coder--Darner") + release,
-                                              QStringLiteral("https://github.com/tyr0nsur/Darner") + release}));
+    QCOMPARE(dn->downloadUrls(),
+             (QStringList{QStringLiteral("https://git.gtahub.st/TrustNo1/Darner") + release, QStringLiteral("https://github.com/tyr0nsur/Darner") + release}));
     QCOMPARE(dn->sourceLabel(), QStringLiteral("community mirror: TrustNo1/Darner"));
     // a repository on a forge: the update check asks it, so a newer Darner is offered (without a repo it never was)
     QCOMPARE(RunnerUpdate::apiBase(*dn), QUrl(QStringLiteral("https://git.gtahub.st/api/v1")));
 
-    // its command line: the game, a Series S, and MFG Unlocker off over whatever its F1 menu saved
+    // its command line, as its author's launchers start it: run, the game, --execute and the game's console
     const QString game = QStringLiteral("C:/Games/My Dump/game_scarlett_master.exe");
     const auto tokens = dn->tokens(QStringLiteral("C:/Games/My Dump"), game, QStringLiteral("T"), QStringLiteral("lockhart"), 0);
-    QCOMPARE(RunnerSpec::expand(dn->launchArgs, tokens),
-             (QStringList{QStringLiteral("play"), QDir::toNativeSeparators(game), QStringLiteral("--series-s"), QStringLiteral("--set"),
-                          QStringLiteral("DARNER_MFG_UNLOCKER=0"), QStringLiteral("--set"), QStringLiteral("DARNER_FORCE_MFG_RTX40=0")}));
+    const QStringList start{QStringLiteral("run"), QDir::toNativeSeparators(game), QStringLiteral("--execute"), QStringLiteral("--console")};
+    QCOMPARE(dn->runArguments(tokens, {}, {}), start + QStringList{QStringLiteral("series-s")});
+    const auto anaconda = dn->tokens(QStringLiteral("C:/Games/My Dump"), game, QStringLiteral("T"), QStringLiteral("anaconda"), 0);
+    QCOMPARE(dn->runArguments(anaconda, {}, {}), start + QStringList{QStringLiteral("series-x")});
 
-    // its environment: DARNER_* only, its home in its runner folder, stray old names kept out
-    qputenv("VICTORY_HOME", "C:/Users/someone/AppData/Local/victory");
-    qputenv("VICTORY_MFG_UNLOCKER", "1");
-    qputenv("DARNER_KEYS", "keys.txt");
+    // its environment: DARNER_* only, its folders in its runner folder, NVIDIA's and AMD's fetched files
+    // named, MFG unlocker, add-on claims, the offline store and the update check off whatever the
+    // launcher's own environment says, and stray names that would move its folders or load a DLL kept out
+    qputenv("DARNER_DLC_OWNED", "all");
+    qputenv("DARNER_OFFLINE_STORE", "1");
+    qputenv("DARNER_MFG_UNLOCKER", "1");
+    qputenv("DARNER_MFG_UNLOCKER_DLL", "C:/elsewhere/winmm.dll");
+    qputenv("DARNER_HOME_PICKED", "1");
+    qputenv("DARNER_PIPELINE_CACHE_DIR", "C:/elsewhere/pipelines");
     const QProcessEnvironment env = dn->processEnvironment(tokens, {}, false);
-    qunsetenv("VICTORY_HOME");
-    qunsetenv("VICTORY_MFG_UNLOCKER");
-    qunsetenv("DARNER_KEYS");
+    for (const char* name : {"DARNER_DLC_OWNED", "DARNER_OFFLINE_STORE", "DARNER_MFG_UNLOCKER", "DARNER_MFG_UNLOCKER_DLL", "DARNER_HOME_PICKED", "DARNER_PIPELINE_CACHE_DIR"})
+        qunsetenv(name);
     const QString runnerDir = QDir::toNativeSeparators(Paths::runnerDir(dn->id));
     QCOMPARE(env.value(QStringLiteral("DARNER_HOME")), runnerDir);
-    QCOMPARE(QDir::fromNativeSeparators(env.value(QStringLiteral("DARNER_CACHE_DIR"))), QDir::fromNativeSeparators(runnerDir) + QStringLiteral("/cache"));
+    QCOMPARE(QDir::fromNativeSeparators(env.value(QStringLiteral("DARNER_CACHE_DIR"))), QDir::fromNativeSeparators(runnerDir) + QStringLiteral("/cache-next"));
     QCOMPARE(QDir::fromNativeSeparators(env.value(QStringLiteral("DARNER_DATA_DIR"))), QDir::fromNativeSeparators(runnerDir) + QStringLiteral("/data"));
     QVERIFY(QDir::fromNativeSeparators(env.value(QStringLiteral("DARNER_GAME_DIR"))).endsWith(QStringLiteral("Games/My Dump")));
-    QCOMPARE(env.value(QStringLiteral("DARNER_PIPELINE_BOOK")), QStringLiteral("1"));
-    QVERIFY(!env.contains(QStringLiteral("VICTORY_HOME")));
-    QVERIFY(!env.contains(QStringLiteral("VICTORY_MFG_UNLOCKER")));
-    QVERIFY(!env.contains(QStringLiteral("DARNER_KEYS")));
+    const auto inInstall = [dn](const QString& path) { return QDir::toNativeSeparators(QDir(dn->installDir()).filePath(path)); };
+    const auto native = [](QString value) { return QDir::toNativeSeparators(value.replace(QLatin1Char('\\'), QLatin1Char('/'))); };
+    QCOMPARE(native(env.value(QStringLiteral("DARNER_DLSS_PATH"))), inInstall(QStringLiteral("dlss")));
+    QCOMPARE(native(env.value(QStringLiteral("DARNER_STREAMLINE_DIR"))), inInstall(QStringLiteral("dlss")));
+    QCOMPARE(native(env.value(QStringLiteral("DARNER_FSR_PATH"))), inInstall(QStringLiteral("fsr")));
+    for (const char* name : {"DARNER_DLC_OWNED", "DARNER_OFFLINE_STORE", "DARNER_MFG_UNLOCKER", "DARNER_FORCE_MFG_RTX40", "DARNER_UPDATE_CHECK"})
+        QVERIFY2(env.value(QLatin1String(name)) == QStringLiteral("0"), name);
+    QVERIFY(!env.contains(QStringLiteral("DARNER_MFG_UNLOCKER_DLL")));
+    QVERIFY(!env.contains(QStringLiteral("DARNER_HOME_PICKED")));
+    QVERIFY(!env.contains(QStringLiteral("DARNER_PIPELINE_CACHE_DIR")));
     for (const auto& [name, value] : dn->environment)
         QVERIFY2(name.startsWith(QLatin1String("DARNER_")), qPrintable(name));
+    for (const RunnerSpec::Option& o : dn->options) {
+        for (const auto& [name, value] : o.environment)
+            QVERIFY2(name != QLatin1String("DARNER_DLC_OWNED") && name != QLatin1String("DARNER_OFFLINE_STORE"), qPrintable(o.key));
+    }
+    for (const RunnerSpec::Setting& s : dn->settings)
+        QVERIFY2(s.variable != QLatin1String("DARNER_DLC_OWNED") && s.variable != QLatin1String("DARNER_OFFLINE_STORE"), qPrintable(s.key));
 
-    // the per-game frame rate cap, under its new name
-    QCOMPARE(dn->settings.first().key, QStringLiteral("fps"));
-    const QVariantMap thirty{{QStringLiteral("fps"), QStringLiteral("33333")}};
-    QCOMPARE(dn->runArguments(tokens, {}, thirty).mid(7), (QStringList{QStringLiteral("--set"), QStringLiteral("DARNER_FRAME_INTERVAL_US=33333")}));
-
-    // the pre-cache is its preload
+    // the pre-cache is its preload of the game, with the game's settings
     QVERIFY(dn->supportsPrecache());
     QCOMPARE(dn->precache.size(), 1);
-    QCOMPARE(dn->precache.first().args, QStringList{QStringLiteral("preload")});
+    QCOMPARE(dn->precache.first().args, (QStringList{QStringLiteral("preload"), QStringLiteral("{gameExe}")}));
     QCOMPARE(dn->precache.first().parser, QStringLiteral("darner-preload"));
     QVERIFY(dn->precache.first().needs.isEmpty());
     QVERIFY2(dn->precache.first().label.isEmpty(), "the parser names each phase of the preload");
@@ -1333,7 +1349,7 @@ void TestRunners::sandbarRunner()
     QCOMPARE(sb->precacheMethod, QStringLiteral("victory.exe preload"));
 }
 
-// Every switch and per-game choice on a `play` runner's card (SandBar, Darner) reaches its run as a
+// Every switch and per-game choice on a `play` runner's card (SandBar) reaches its run as a
 // --set, which wins over what its F1 menu saved; at the runner's default a switch passes nothing, so the
 // F1 menu rules. switches: key and the --set its other side passes; settings: key, value and its --set.
 static void menuChoicesReachRuns(const QString& id, const QList<QPair<QString, QString>>& switches, const QList<std::tuple<QString, QString, QString>>& settings)
@@ -1394,26 +1410,64 @@ void TestRunners::sandbarSettingsReachItsRuns()
 }
 
 // Darner's F1 menu rows on its card and Game details, delivered the same way
+// Darner's new base reads no --set: every switch and per-game choice on its card reaches its run as a
+// variable, which wins over what its F1 menu saved; at the runner's default a switch sets nothing, so
+// the F1 menu rules, and the command line stays the same.
 void TestRunners::darnerSettingsReachItsRuns()
 {
-    const QList<QPair<QString, QString>> switches = {{QStringLiteral("fullscreen"), QStringLiteral("DARNER_FULLSCREEN=1")},
-                                                     {QStringLiteral("fpsLine"), QStringLiteral("DARNER_FPS_LINE=0")},
+    const QList<QPair<QString, QString>> switches = {{QStringLiteral("fullscreen"), QStringLiteral("DARNER_DISPLAY_MODE=borderless")},
+                                                     {QStringLiteral("hideFpsLine"), QStringLiteral("DARNER_FPS_LINE=0")},
                                                      {QStringLiteral("reflections"), QStringLiteral("DARNER_AMBIENT_SPECULAR=1")},
                                                      {QStringLiteral("mouseKeyboard"), QStringLiteral("DARNER_MNK=1")},
-                                                     {QStringLiteral("mouseCapture"), QStringLiteral("DARNER_MOUSE_CAPTURE=1")},
+                                                     {QStringLiteral("freeCursor"), QStringLiteral("DARNER_MOUSE_CAPTURE=0")},
                                                      {QStringLiteral("englishKeys"), QStringLiteral("DARNER_IME_ENGLISH=1")},
                                                      {QStringLiteral("vehicleCenter"), QStringLiteral("DARNER_VEHICLE_AUTO_CENTER=1")}};
     const QList<std::tuple<QString, QString, QString>> settings = {
-        {QStringLiteral("fps"), QStringLiteral("16667"), QStringLiteral("DARNER_FRAME_INTERVAL_US=16667")},
+        {QStringLiteral("frameRate"), QStringLiteral("60"), QStringLiteral("DARNER_FRAME_RATE=60")},
         {QStringLiteral("textureQuality"), QStringLiteral("half"), QStringLiteral("DARNER_TEXTURE_QUALITY=half")},
         {QStringLiteral("vram"), QStringLiteral("8192"), QStringLiteral("DARNER_VRAM_BUDGET_MB=8192")},
-        {QStringLiteral("dlssPreset"), QStringLiteral("auto"), QStringLiteral("DARNER_DLSS_PRESET=auto")},
-        {QStringLiteral("sharpen"), QStringLiteral("0.35"), QStringLiteral("DARNER_SHARPEN=0.35")},
+        {QStringLiteral("dlssPreset"), QStringLiteral("k"), QStringLiteral("DARNER_DLSS_PRESET=k")},
+        {QStringLiteral("sharpening"), QStringLiteral("0.35"), QStringLiteral("DARNER_SHARPENING=0.35")},
         {QStringLiteral("ambient"), QStringLiteral("0"), QStringLiteral("DARNER_AMBIENT=0")},
         {QStringLiteral("fog"), QStringLiteral("1.5"), QStringLiteral("DARNER_AMBIENT_AIR=1.5")},
         {QStringLiteral("shadowLift"), QStringLiteral("0.15"), QStringLiteral("DARNER_SHADOW_LIFT=0.15")},
         {QStringLiteral("controls"), QStringLiteral("dualsense"), QStringLiteral("DARNER_CONTROLS=dualsense")}};
-    menuChoicesReachRuns(QStringLiteral("darner"), switches, settings);
+
+    const RunnerSpec* r = Runners::find(QStringLiteral("darner"));
+    QVERIFY(r);
+    const auto tokens = r->tokens(QStringLiteral("C:/g"), QStringLiteral("C:/g/game_scarlett_master.exe"), QStringLiteral("T"), QStringLiteral("lockhart"), 0);
+    const QStringList base = r->runArguments(tokens, {}, {});
+    const auto variables = [&](const QHash<QString, bool>& choices, const QVariantMap& overrides) {
+        const QProcessEnvironment env = r->processEnvironment(tokens, choices, false, overrides);
+        const QProcessEnvironment plain = r->processEnvironment(tokens, {}, false);
+        QStringList added;
+        for (const QString& name : env.keys())
+            if (!plain.contains(name) || plain.value(name) != env.value(name))
+                added << name + QLatin1Char('=') + env.value(name);
+        return added;
+    };
+
+    QCOMPARE(r->options.size(), switches.size());
+    for (const auto& [key, nameValue] : switches) {
+        const auto option = std::find_if(r->options.begin(), r->options.end(), [&key](const RunnerSpec::Option& o) { return o.key == key; });
+        QVERIFY2(option != r->options.end(), qPrintable(key));
+        QVERIFY2(!option->description.isEmpty() && !option->on && option->arguments.isEmpty() && option->offArguments.isEmpty(), qPrintable(key));
+        QVERIFY2(variables({{key, false}}, {}).isEmpty(), qPrintable(key));
+        QCOMPARE(variables({{key, true}}, {}), QStringList{nameValue});
+        QCOMPARE(r->runArguments(tokens, {{key, true}}, {}), base);
+    }
+    QCOMPARE(r->settings.size(), settings.size());
+    for (const RunnerSpec::Setting& setting : r->settings) {
+        QCOMPARE(setting.values.first(), QString());
+        QCOMPARE(setting.labels.size(), setting.values.size());
+        QVERIFY(!setting.description.isEmpty() && setting.variable.startsWith(QLatin1String("DARNER_")) && setting.arguments.isEmpty());
+    }
+    for (const auto& [key, value, nameValue] : settings) {
+        QCOMPARE(variables({}, {{key, value}}), QStringList{nameValue});
+        QCOMPARE(r->runArguments(tokens, {}, {{key, value}}), base);
+    }
+    // a value the runner does not declare is ignored
+    QVERIFY(variables({}, {{QStringLiteral("vram"), QStringLiteral("999999")}}).isEmpty());
 }
 
 // Direct3D 12 GPU upload heaps: what Direct3D 12 answered decides; without an answer, the Windows build
@@ -1547,15 +1601,22 @@ void TestRunners::sandbarInstallsFromItsZip()
 
 // VIctory-NVIDIA's F1 choices (victory-settings.txt in its runner folder) become Darner's before its
 // first run, under their new names; a file Darner already has is never replaced.
-void TestRunners::darnerCarriesVictoryNvidiaSettings()
+// Darner's new base keeps its settings in the game's settings.ini and reads no darner-settings.txt, so it
+// carries nothing over any more. The carry itself is checked on a copy of its spec that still asks for it.
+void TestRunners::darnerNoLongerCarriesVictoryNvidiaSettings()
 {
     QCOMPARE(RunnerSpec::renamedSettings(QStringLiteral("VICTORY_MENU_RES=1440\r\n  VICTORY_TEX_PARK=1\n# VICTORY_NOTE\nOTHER=VICTORY_X\nDARNER_A=2"),
                                          QStringLiteral("VICTORY_"), QStringLiteral("DARNER_")),
              QStringLiteral("DARNER_MENU_RES=1440\r\n  DARNER_TEX_PARK=1\n# VICTORY_NOTE\nOTHER=VICTORY_X\nDARNER_A=2"));
 
     resetLocations();
-    const RunnerSpec* dn = Runners::find(QStringLiteral("darner"));
-    QVERIFY(dn);
+    const RunnerSpec* darner = Runners::find(QStringLiteral("darner"));
+    QVERIFY(darner);
+    QVERIFY(darner->carrySettings.isEmpty());
+    RunnerSpec carrying = *darner;
+    carrying.carrySettings = {{QStringLiteral("victory-nvidia"), QStringLiteral("victory-settings.txt"), QStringLiteral("darner-settings.txt"),
+                               QStringLiteral("VICTORY_"), QStringLiteral("DARNER_")}};
+    const RunnerSpec* dn = &carrying;
     const QString from = QDir(Paths::runnerDir(QStringLiteral("victory-nvidia"))).filePath(QStringLiteral("victory-settings.txt"));
     const QString to = QDir(dn->dataDir()).filePath(QStringLiteral("darner-settings.txt"));
     QFile::remove(to);
@@ -1573,6 +1634,8 @@ void TestRunners::darnerCarriesVictoryNvidiaSettings()
         QVERIFY(f.open(QIODevice::WriteOnly));
         f.write(old);
     }
+    QCOMPARE(darner->writeConfig(tokens), QString());
+    QVERIFY(!QFileInfo::exists(to));
     QCOMPARE(dn->writeConfig(tokens), QString());
     QFile carried(to);
     QVERIFY(carried.open(QIODevice::ReadOnly));
@@ -1702,6 +1765,13 @@ void TestRunners::parsers_data()
     QTest::newRow("darner made") << "darner-preload"
                                  << "62490 made in 1800 s (8 have no host pipeline, 2 ended their process); ms each: median 9.1, p90 30.2, p99 120.0, most 900, sum 600 s"
                                  << qint64(62490) << qint64(-1);
+    // Darner's preload on its new base, lines as apps/darner/src/preload.rs prints them at v2026.12.14.08
+    QTest::newRow("darner next translating") << "darner-preload" << "translating shaders: 812 of 2410, 173 s" << qint64(812) << qint64(2410);
+    QTest::newRow("darner next build header") << "darner-preload"
+                                              << "83559 pipelines listed, 83559 to preload (12 without a stored shader); 21000 made before (marks), 40 the same as "
+                                                 "another, 3 bad; 62500 to make, 10 processes"
+                                              << qint64(0) << qint64(62500);
+    QTest::newRow("darner next build tick") << "darner-preload" << "making pipelines: 3000 of 62500, 95 s" << qint64(3000) << qint64(62500);
     QTest::newRow("generic") << "other" << "step 3/9" << qint64(3) << qint64(9);
 }
 

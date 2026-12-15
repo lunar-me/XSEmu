@@ -1065,7 +1065,8 @@ class VodkaRdna(unittest.TestCase):
 
 class Jaxe(unittest.TestCase):
     """The catalog's own jaxe pin: on the community mirror, which publishes no digest and jaxe no
-    checksum file, so its own forge's zip is hashed as downloaded; the zip is named by its tag."""
+    checksum file, so its own forge's zip is hashed as downloaded; the zip is named by its tag. Its
+    GitHub mirror, where its own launcher looks for updates, is asked only when the forge fails."""
 
     def setUp(self):
         self.catalog = runner_catalog.load()
@@ -1083,9 +1084,9 @@ class Jaxe(unittest.TestCase):
         asked = []
         return pin_runners.with_download_digest(self.pin, release, lambda url, size: asked.append((url, size)) or "ab" * 32), asked
 
-    def test_its_pin_is_on_its_forge_with_no_mirror(self):
+    def test_its_pin_is_on_its_forge_with_the_github_mirror_its_launcher_updates_from(self):
         self.assertEqual((self.pin.forge, self.pin.repo), ("https://git.gtahub.st", "MrEikka/jaxe"))
-        self.assertEqual(self.pin.mirrors, ())
+        self.assertEqual(self.pin.mirrors, (("", "JaxeMaster/Jaxe"),))
         self.assertEqual(self.pin.asset, f"jaxe-{self.pin.tag}.zip")
         self.assertEqual(self.pin.executable, "bin/jaxe.exe")
 
