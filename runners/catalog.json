@@ -4577,14 +4577,14 @@
       "author": "VGLALALA",
       "repo": "VGLALALA/vodka-rdna",
       "comments": [
-        "vodka-rdna (VGLALALA/vodka-rdna, public since 2026-12-11, not a GitHub fork) is VODKA (skuza-oss/vodka) made to run on AMD Radeon cards, GPL-3.0-or-later as VODKA is (its LICENSE and Cargo workspace licence): VODKA crashed AMD's shader compiler at every start, and this fork brings back the workarounds larp's AMD builds carry (fences before the ray tracing structure builder's atomics, uniform descriptor indices from the first lane, coherent views across group barriers, killed pixels leaving at the kill, plain integer forms, 32-lane forms, at most 8 pipeline workers), each switched on by vodka.exe itself when the card is AMD's and changing nothing on an NVIDIA card. It is based on VODKA v0.6.1, keeps larp's LARP_* variables and save layout, and its author tests it on an RX 7900 XTX (RDNA 3); it needs hardware ray tracing and Shader Model 6.6, so RX 6000 (RDNA 2) and newer. Its releases are its author's packages built by scripts/build-release.ps1; the launcher installs v1.2.2 (2026-12-12, vodka-rdna-win64.zip, 12,460,247 bytes; GitHub's SHA-256 digest and the release's SHA256SUMS.txt agree, checked by downloading it). The asset keeps its name in every release. Its one pre-release (v0.5.5-rdna.1) came before v1.0.0; scripts/pin_runners.py never moves the pin to a pre-release.",
+        "vodka-rdna (VGLALALA/vodka-rdna, public since 2026-12-11, not a GitHub fork) is VODKA (skuza-oss/vodka) made to run on AMD Radeon cards, GPL-3.0-or-later as VODKA is (its LICENSE and Cargo workspace licence): VODKA crashed AMD's shader compiler at every start, and this fork brings back the workarounds larp's AMD builds carry (fences before the ray tracing structure builder's atomics, uniform descriptor indices from the first lane, coherent views across group barriers, killed pixels leaving at the kill, plain integer forms, 32-lane forms, at most 8 pipeline workers), each switched on by vodka.exe itself when the card is AMD's and changing nothing on an NVIDIA card. It is based on VODKA v0.6.1, keeps larp's LARP_* variables and save layout, and its author tests it on an RX 7900 XTX (RDNA 3); it needs hardware ray tracing and Shader Model 6.6, so RX 6000 (RDNA 2) and newer. Its releases are its author's packages built by scripts/build-release.ps1; the launcher installs v1.4.0 (2026-12-13, GitHub's Latest, vodka-rdna-win64.zip, 12,385,730 bytes, still on VODKA v0.6.1; GitHub's SHA-256 digest and the release's SHA256SUMS.txt agree, checked by downloading it). The asset keeps its name in every release. Its pre-releases (v0.5.5-rdna.1, and v1.4.1-pre.1 and v1.4.1-pre.2 after this pin) carry GitHub's pre-release flag; scripts/pin_runners.py never moves the pin to one.",
         "the zip separates folders with forward slashes. At its root: vodka.exe (the program), vodka-launcher.exe (VODKA's Tauri launcher built from launcher/, GPL like the rest, set to update from this fork's releases), play.ps1 (its command-line start), scripts\\get-runtimes.ps1 and scripts\\shader-pack.sha256 (the runtimes and replacement shaders its launcher and play.ps1 download, each with its SHA-256), licenses\\ (D3D12 Memory Allocator's MIT licence and notices, compiled into vodka.exe, and a credits note for outcome's ultrawide mod, also compiled in), LICENSE, README.md, README.zh-CN.md and CHANGELOG.md. No replacement shader and no third-party DLL is in it. XSEmu Launcher runs neither its launcher nor its scripts; it starts vodka.exe as that launcher does (launcher/src-tauri/src/process.rs at the tag).",
         "fetches: its launcher's runtimes page (launcher/src-tauri/src/runtimes.rs at the tag) and scripts\\get-runtimes.ps1 download, each checked by SHA-256: VODKA's 163 replacement shader files out of VODKA's own v0.6.1 release zip (vodka-win64.zip, SHA-256 c8ad9fe9…, its shader-replace\\ folder, each file as shader-pack.sha256 lists it) into shader-replace\\, beside vodka.exe, where vodka.exe looks for them; Microsoft's Agility SDK 1.620.2 D3D12Core.dll into D3D12\\ (vodka.exe's D3D12SDKPath names that folder, and without it Windows makes no device); SDL3 3.4.20's SDL3.dll beside vodka.exe; AMD FidelityFX SDK 2.4.0's signed loader, upscaler and frame generation into fsr\\. Its Install all takes those four; Intel XeSS 3.0.2 (libxess, libxess_fg and libxell into xess\\, for XeSS upscaling and frame generation, 2x on an AMD card), and NVIDIA's DLSS 310.9.16 with ray reconstruction, the DLSS INT8 accelerator 0.4.3-bugfix2, Streamline 2.14.16 and MFG Unlocker 1.7.3 (into dlss\\, dlss-int8\\, streamline\\ and mfg\\, as VODKA's entry fetches them) are single installs there. XSEmu Launcher fetches all of them at the same versions, SHA-256s and addresses when it installs vodka-rdna, so the runner is complete on any card without its own launcher, each licence beside its files as get-runtimes.ps1 names them (and Intel's third-party-programs.txt, and the INT8 package's LICENSE.md and MFG Unlocker's LICENSE and NOTICE.md, as VODKA's entry adds); the COPYING files of libdeflate 1.27 (MIT) and Opus 1.5.2 (BSD), which vodka.exe compiles in and whose licences the package leaves in the source only, go into licenses\\ from the tag's commit e13d2fa. That is about 720 MB of downloads the first time (Streamline's SDK zip alone is 276 MB, XeSS's 77 MB), most of it NVIDIA's parts, which do nothing on an AMD card; an update copies each file whose SHA-256 still matches from the installed copy.",
         "fetchLists: shader-pack.sha256 and get-runtimes.ps1 name the shaders' VODKA release and every runtime's version and SHA-256. scripts/pin_runners.py moves the pin to a newer release only while both hash the same inside its zip (fileSha256); a release that changes either (a new VODKA base brings a new shader pack) is left for a person, who moves these fetches with the pin.",
-        "the launch is the one its launcher starts: every LARP_* variable it inherited cleared (clearEnvironment: every LARP_* name in vodka-rdna's source at v1.2.2 but those set here), then LARP_CACHE_DIR and LARP_DATA_DIR (the runner's own folder here; its launcher keeps them in its app data folder), LARP_MNK_BINDINGS (bindings.ini in the runner's folder, so an update keeps the mouse and keyboard bindings; its launcher keeps it in the game folder, which XSEmu does not write to), LARP_FSR_PATH, LARP_XESS_PATH, LARP_DLSS_PATH, LARP_STREAMLINE_DIR and LARP_DLSS_INT8_DIR (the fetched folders; the last is read only with LARP_DLSS_INT8 set), and run <exe> --execute --console series-x|series-s, with --stream-budget and --card-budget when chosen and -- -skipToIIS (with LARP_SKIP_INTRO=1, which skips the intro movie too) when the intro is skipped. vodka.exe finds shader-replace\\ beside itself. Offered are the switches and variables its launcher passes, each left unset at vodka.exe's default: skip intro (on, its launcher's default), the weather fix, ultrawide, the performance panel, ray tracing off, MFG Unlocker, resolution, the frame-rate cap, AMD Anti-Lag 2, the stream and card budgets, DLSS preset, DLSS INT8 and the DualSense triggers, trigger strength and haptics, plus GPU crash data from its variable list. Left to F10 and the game's settings file: upscaler and mode, frame generation and its generator, sharpening, HDR, texture detail, screen effects, first person and the controls. Not offered: its launcher's colour theme for the overlays, the pipeline banner switch, the game's language, tearing and vsync, async compute, the DualSense light bar, mip bias, kept mips, recording threads, lazy pipelines and the DirectStorage cache cap, each left at vodka.exe's default; and its launcher's Prepare Shaders before the first Play, which vodka.exe does in the game's first start instead (10 to 25 minutes at the start screen once).",
+        "the launch is the one its launcher starts (launcher/src-tauri/src/process.rs at v1.4.0): every LARP_* variable it inherited cleared (clearEnvironment: every LARP_* name quoted in vodka-rdna's source at v1.4.0, with the earlier list's, but those set here), then LARP_CACHE_DIR and LARP_DATA_DIR (the runner's own folder here; its launcher keeps them in its app data folder), LARP_MNK_BINDINGS (bindings.ini in the runner's folder, so an update keeps the mouse and keyboard bindings; its launcher keeps it in the game folder, which XSEmu does not write to), LARP_FSR_PATH, LARP_XESS_PATH, LARP_DLSS_PATH, LARP_STREAMLINE_DIR and LARP_DLSS_INT8_DIR (the fetched folders; the last is read only with LARP_DLSS_INT8 set), and run <exe> --execute --console series-x|series-s, with --stream-budget and --card-budget when chosen and -- -skipToIIS (with LARP_SKIP_INTRO=1, which skips the intro movie too) when the intro is skipped. vodka.exe finds shader-replace\\ beside itself. Offered are the switches and variables its launcher passes, each left unset at vodka.exe's default: skip intro (on, its launcher's default), the weather fix, ultrawide, the performance panel, hiding the compile progress bar, VSync, tearing, the async compute queue, the game's language, MFG Unlocker, resolution, the frame-rate cap, AMD Anti-Lag 2, the stream and card budgets, DLSS preset, DLSS INT8 and the DualSense triggers, trigger strength and haptics, the F10 menu's language (LARP_OVERLAY_LANG, new in v1.4.0: English or Simplified Chinese), plus GPU crash data from its variable list. Gone: ray tracing off, which its launcher no longer offers (it sets LARP_RT=hardware and turns a saved off back into hardware, config.rs), so XSEmu drops that switch. Left to F10 and the game's settings file: upscaler and mode, frame generation and its generator, sharpening, HDR, texture detail, screen effects, first person and the controls. Not offered: its launcher's colour theme for the overlays, the DualSense light bar, mip bias, kept mips, recording threads, lazy pipelines and the DirectStorage cache cap, each left at vodka.exe's default; and its launcher's Prepare Shaders before the first Play, which vodka.exe does in the game's first start instead (10 to 25 minutes at the start screen once).",
         "add-ons: LARP_OWNED (crates/larp-hle/src/modules/xstore.rs) names the add-ons whose licences the store answers as valid; unset, it answers none (the game's own licence valid, every add-on licence invalid, an empty list of entitled products). Its launcher sets it only from two add-on switches of its own, both off by default. XSEmu clears it with every other LARP_* name and never sets it, so no add-on is claimed whatever the launcher's own environment holds.",
         "saves: data\\<title id>\\saves\\<XUID 0009000000000001>\\<SCID>\\, larp's container layout, under LARP_DATA_DIR; SaveTransfer reads it from that variable, as for every larp build. A standalone install keeps its saves where its launcher and play.ps1 point LARP_DATA_DIR: data\\ in its launcher's app data folder (%APPDATA%\\app.vglalala.vodka-rdna, whose launcher-config.json names the game folder as paths.gameDir), or data\\ beside the launcher when its launcher-config.json is there (a portable install); play.ps1 keeps the game's path in play.txt beside vodka.exe. RunnerDetect finds a package by vodka-launcher.exe and play.ps1 beside vodka.exe (VODKA's package has no play.ps1), reads the game folder from either file and lists those save folders.",
-        "cache: translated shaders are keyed by the translator's own sources and settings, so a new version translates again only what changed; no clearOnVersionChange.",
+        "cache: since v1.4.0 its launcher empties the translated shaders and the pipeline blobs (cache\\shaders and cache\\pipelines under LARP_CACHE_DIR; dstorage and images are kept) when its version changes, and compiles them again before the next Play (process.rs, check_version_change, at v1.4.0); clearOnVersionChange does the same here, and vodka.exe compiles them again in the game's first start after an update.",
         "mods: before the game starts vodka.exe loads every .dll and .asi in mods\\ beside it (and in LARP_MODS_DIR; LARP_NO_MODS=1 turns it off; apps/larp/src/mods.rs), so plugins go flat into {installDir}/mods; it reads the game only from the folder it is given, so game-file mods play from the linked folder.",
         "setup: vodka.exe nvprofile is larp's own command (crates/larp-gpu/src/nvprofile.rs; exit 0 set, 1 failed, 2 needs administrator rights, 3 nothing to do here). Its launcher runs it before each Play on an NVIDIA card only, and once more as administrator when it answers 2, as this step does (gpu nvidia, elevate needsAdmin, checkEveryPlay).",
         "linux: its author ships only a Windows build. Experimental, with VODKA's Wine prefix recipe (larp-amd's, as Clancy's); nvprofile has nothing to do under Wine, so the step is skipped there, and vkd3d-proton reads no D3D12SDKPath export, so D3D12\\ is unused there.",
@@ -4597,7 +4597,7 @@
         {
           "name": "vodka-rdna",
           "licence": "GPL-3.0-or-later",
-          "url": "https://github.com/VGLALALA/vodka-rdna/blob/v1.2.2/LICENSE",
+          "url": "https://github.com/VGLALALA/vodka-rdna/blob/v1.4.0/LICENSE",
           "from": "runner",
           "note": "A fork of VODKA under the same licence. Its package also carries VODKA's launcher, built from its source, and play.ps1; XSEmu runs neither."
         },
@@ -4637,7 +4637,7 @@
         {
           "name": "Rust crates built into vodka.exe",
           "licence": "Each crate's own licence, not recorded per crate",
-          "url": "https://github.com/VGLALALA/vodka-rdna/blob/v1.2.2/Cargo.lock",
+          "url": "https://github.com/VGLALALA/vodka-rdna/blob/v1.4.0/Cargo.lock",
           "from": "package",
           "note": "Its Cargo.lock lists them."
         },
@@ -6238,12 +6238,20 @@
           "environment": ["LARP_PERF_OVERLAY=1"]
         },
         {
-          "key": "rtOff",
-          "label": "Ray tracing off",
-          "category": "graphics",
-          "description": "LARP_RT=off: rays trace against an empty scene, only for a card without DXR. The game lights its world with ray tracing, so its lighting breaks and bloom washes out. Off by default (hardware ray tracing).",
+          "key": "hidePipelineBanner",
+          "label": "Hide the compile progress bar",
+          "category": "display",
+          "description": "LARP_HIDE_PIPELINE_BANNER=1: hides the bar that shows pipelines compiling; they go on compiling in the background. Off by default, as in vodka-rdna's own launcher.",
           "on": false,
-          "environment": ["LARP_RT=off"]
+          "environment": ["LARP_HIDE_PIPELINE_BANNER=1"]
+        },
+        {
+          "key": "vsync",
+          "label": "VSync",
+          "category": "display",
+          "description": "LARP_VSYNC=1: each frame waits for the display's refresh: no tearing, but more input delay. Off by default, as in vodka-rdna's own launcher.",
+          "on": false,
+          "environment": ["LARP_VSYNC=1"]
         },
         {
           "key": "mfgUnlocker",
@@ -6334,6 +6342,22 @@
           "runnerArguments": ["--card-budget", "{value}"]
         },
         {
+          "key": "tearing",
+          "label": "Tearing",
+          "category": "display",
+          "description": "LARP_NO_TEARING: by default frames show as soon as they are ready, tearing allowed, for less input delay; Off presents them without tearing, for when horizontal tear lines show. Default: allowed, as in vodka-rdna's own launcher.",
+          "choices": [{"label": "Default (allowed)", "value": ""}, {"label": "Off", "value": "1"}],
+          "variable": "LARP_NO_TEARING"
+        },
+        {
+          "key": "asyncCompute",
+          "label": "Async compute queue",
+          "category": "performance",
+          "description": "LARP_ASYNC_COMPUTE: compute work runs on a queue of its own beside the drawing, which can make frames smoother; turn it off if the graphics driver crashes. Default: on, as in vodka-rdna's own launcher.",
+          "choices": [{"label": "Default (on)", "value": ""}, {"label": "Off", "value": "0"}],
+          "variable": "LARP_ASYNC_COMPUTE"
+        },
+        {
           "key": "dlssPreset",
           "label": "DLSS preset (NVIDIA)",
           "category": "graphics",
@@ -6367,6 +6391,41 @@
             {"label": "Preset L, performance", "value": "l-perf"}
           ],
           "variable": "LARP_DLSS_INT8"
+        },
+        {
+          "key": "gameLanguage",
+          "label": "Game language",
+          "category": "gameplay",
+          "description": "LARP_GAME_LANGUAGE: the language the console tells the game to use. Default: Windows' own language.",
+          "choices": [
+            {"label": "Default (Windows')", "value": ""},
+            {"label": "English", "value": "en-US"},
+            {"label": "French", "value": "fr-FR"},
+            {"label": "German", "value": "de-DE"},
+            {"label": "Italian", "value": "it-IT"},
+            {"label": "Spanish (Spain)", "value": "es-ES"},
+            {"label": "Spanish (Latin America)", "value": "es-MX"},
+            {"label": "Portuguese (Brazil)", "value": "pt-BR"},
+            {"label": "Portuguese (Portugal)", "value": "pt-PT"},
+            {"label": "Russian", "value": "ru-RU"},
+            {"label": "Polish", "value": "pl-PL"},
+            {"label": "Korean", "value": "ko-KR"},
+            {"label": "Chinese (Simplified)", "value": "zh-CN"},
+            {"label": "Chinese (Traditional)", "value": "zh-TW"}
+          ],
+          "variable": "LARP_GAME_LANGUAGE"
+        },
+        {
+          "key": "overlayLanguage",
+          "label": "F10 menu language",
+          "category": "display",
+          "description": "LARP_OVERLAY_LANG: the language of the F10 settings menu, English or Simplified Chinese. Default: Chinese when Windows' language is Chinese, else English, as in vodka-rdna's own launcher's Auto.",
+          "choices": [
+            {"label": "Default (Auto)", "value": ""},
+            {"label": "English", "value": "en"},
+            {"label": "Chinese (Simplified)", "value": "zh-CN"}
+          ],
+          "variable": "LARP_OVERLAY_LANG"
         },
         {
           "key": "dsTriggers",
@@ -6421,6 +6480,7 @@
         {"keys": "F9", "action": "The performance panel: off, simple, full (frame rate, frame time, video memory, CPU)"}
       ],
       "cacheDir": "{runnerDir}/cache",
+      "clearOnVersionChange": ["{runnerDir}/cache/shaders", "{runnerDir}/cache/pipelines"],
       "mods": {"gameFiles": "linkedFolder", "plugins": {"into": "{installDir}/mods", "extensions": ["dll", "asi"]}},
       "stop": "sysCommandClose",
       "stopGraceMs": 10000,
@@ -6435,6 +6495,7 @@
         "LARP_ALIAS_POOL_DUMP",
         "LARP_ALIAS_SHARE",
         "LARP_ALIAS_TILED",
+        "LARP_AMD_FAST_FP",
         "LARP_AMD_GLASS_PREPASS",
         "LARP_ANISOTROPY",
         "LARP_ANTILAG_WITH_FG",
@@ -6474,6 +6535,7 @@
         "LARP_COMPACT_TEXTURES",
         "LARP_COMPILER_GUARD",
         "LARP_CONTROLS",
+        "LARP_COPY_SLAB",
         "LARP_CORES",
         "LARP_CROWD_DENSITY",
         "LARP_CULL_FIRST",
@@ -6515,6 +6577,7 @@
         "LARP_EPOCH_SHIFT",
         "LARP_EVEN_PACING",
         "LARP_F16_NATIVE",
+        "LARP_FG_HUDLESS",
         "LARP_FG_PACE_MADE",
         "LARP_FILLED_LEVELS",
         "LARP_FIRST_PERSON",
@@ -6527,7 +6590,9 @@
         "LARP_FRAME_WARP_MAX_DEG",
         "LARP_FRAME_WARP_TRACE",
         "LARP_FRAME_WARP_WITH_FG",
+        "LARP_FSR_FG_PROXY",
         "LARP_FSR_FG_VERSION",
+        "LARP_FSR_SWAPCHAIN_VERSION",
         "LARP_GAME_DIR",
         "LARP_GAME_LANGUAGE",
         "LARP_GPU_DETILE",
@@ -6583,6 +6648,7 @@
         "LARP_MOUSE_RAW_THREAD",
         "LARP_NAME_OBJECTS",
         "LARP_NOTE_BUFFERS",
+        "LARP_NO_AIM_VIGNETTE",
         "LARP_NO_LIVE_QUADS",
         "LARP_NO_MODS",
         "LARP_NO_TEARING",
@@ -6595,6 +6661,7 @@
         "LARP_OPT_VIEW_MIRROR",
         "LARP_OPUS",
         "LARP_OPUS_SRC",
+        "LARP_OVERLAY_LANG",
         "LARP_OVERLAY_THEME",
         "LARP_OWNED",
         "LARP_PAD_EFFECTS_LOG",
@@ -6664,6 +6731,7 @@
         "LARP_SHADER_OPT",
         "LARP_SHADER_REPLACE",
         "LARP_SHADER_SAVE",
+        "LARP_SHADOW_WAIT",
         "LARP_SHARPENER",
         "LARP_SHARPENING",
         "LARP_SHED_DXIL",
