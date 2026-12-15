@@ -101,6 +101,7 @@ private slots:
     void vodkaLaunchesAsItsAuthorsLauncher();
     void vodkaRdnaLaunchesAsItsAuthorsLauncherAndClaimsNoAddOn();
     void jaxeLaunchesAsItsAuthorsLauncherAndClaimsNoAddOn();
+    void clancyLaunchesAsItsAuthorsLauncherAndClaimsNoAddOn();
     void larpGimzzyLaunchesAsItsPackage();
     void victoryLite();
     void victoryRunnersDisableOwnPreload();
@@ -682,6 +683,65 @@ void TestRunners::jaxeLaunchesAsItsAuthorsLauncherAndClaimsNoAddOn()
     }
     for (const RunnerSpec::Setting& s : j->settings)
         QVERIFY2(s.variable != QLatin1String("JAXE_OWNED_ADDONS"), qPrintable(s.key));
+}
+
+// Clancy starts the way its author's launcher does (apps/clancy-launcher/src/play.rs at its tag): only its own
+// CLANCY_* variables, the fetched runtimes' folders named, the priority switches on by default and the stream
+// budget after the console. CLANCY_OWNED, which that launcher sets from add-on switches of its own and which its
+// store reads as owned add-ons, never reaches it, even when the launcher's own environment holds it.
+void TestRunners::clancyLaunchesAsItsAuthorsLauncherAndClaimsNoAddOn()
+{
+    const RunnerSpec* c = Runners::find(QStringLiteral("clancy"));
+    QVERIFY(c);
+    QCOMPARE(c->executable, QStringLiteral("bin/clancy.exe"));
+    QCOMPARE(c->recommendFor, RunnerSpec::Vendor::Any);
+    const QString exe = QDir::toNativeSeparators(QStringLiteral("/g/Game.exe"));
+    const auto lockhart = c->tokens(QStringLiteral("/g"), QStringLiteral("/g/Game.exe"), QStringLiteral("T"), QStringLiteral("lockhart"), 0);
+    const auto anaconda = c->tokens(QStringLiteral("/g"), QStringLiteral("/g/Game.exe"), QStringLiteral("T"), QStringLiteral("anaconda"), 0);
+    const QStringList start{QStringLiteral("run"), exe, QStringLiteral("--execute"), QStringLiteral("--console")};
+    QCOMPARE(c->runArguments(lockhart, {}, {}), (start + QStringList{QStringLiteral("series-s")}));
+    QCOMPARE(c->runArguments(anaconda, {}, {{QStringLiteral("streamBudget"), QStringLiteral("2500")}}),
+             (start + QStringList{QStringLiteral("series-x"), QStringLiteral("--stream-budget"), QStringLiteral("2500")}));
+
+    qputenv("CLANCY_OWNED", "9PN4LLBR8RCH");
+    qputenv("CLANCY_SHADER_REPLACE", "C:/elsewhere/shader-replace");
+    const QProcessEnvironment defaults = c->processEnvironment(lockhart, {}, false);
+    const QProcessEnvironment chosen = c->processEnvironment(lockhart, {{QStringLiteral("sdlPads"), true}, {QStringLiteral("priority"), false}}, false,
+                                                             {{QStringLiteral("opacityMicromaps"), QStringLiteral("0")}});
+    qunsetenv("CLANCY_OWNED");
+    qunsetenv("CLANCY_SHADER_REPLACE");
+    auto clancyNames = [](const QProcessEnvironment& env) {
+        QStringList names;
+        for (const QString& name : env.keys())
+            if (name.startsWith(QLatin1String("CLANCY_")))
+                names << name;
+        names.sort();
+        return names;
+    };
+    const QStringList always{QStringLiteral("CLANCY_CACHE_DIR"), QStringLiteral("CLANCY_DATA_DIR"), QStringLiteral("CLANCY_DLSS_PATH"), QStringLiteral("CLANCY_FSR_PATH"),
+                             QStringLiteral("CLANCY_XESS_PATH")};
+    QStringList byDefault = always + QStringList{QStringLiteral("CLANCY_DISPLAY_SIZE"), QStringLiteral("CLANCY_MMCSS"), QStringLiteral("CLANCY_PRIORITY")};
+    byDefault.sort();
+    QCOMPARE(clancyNames(defaults), byDefault);
+    QCOMPARE(defaults.value(QStringLiteral("CLANCY_PRIORITY")), QStringLiteral("above_normal"));
+    QStringList withChoices = always + QStringList{QStringLiteral("CLANCY_DISPLAY_SIZE"), QStringLiteral("CLANCY_MMCSS"), QStringLiteral("CLANCY_RT_OMM"),
+                                                   QStringLiteral("CLANCY_SDL_PATH")};
+    withChoices.sort();
+    QCOMPARE(clancyNames(chosen), withChoices);
+    QCOMPARE(chosen.value(QStringLiteral("CLANCY_RT_OMM")), QStringLiteral("0"));
+    const auto inInstall = [c](const QString& path) { return QDir::toNativeSeparators(QDir(c->installDir()).filePath(path)); };
+    const auto native = [](QString value) { return QDir::toNativeSeparators(value.replace(QLatin1Char('\\'), QLatin1Char('/'))); };
+    QCOMPARE(native(chosen.value(QStringLiteral("CLANCY_SDL_PATH"))), inInstall(QStringLiteral("bin/sdl")));
+    for (const char* name : {"CLANCY_OWNED", "CLANCY_SHADER_REPLACE"})
+        QVERIFY2(c->clearEnvironment.contains(QString::fromLatin1(name)), name);
+    for (const RunnerSpec::Option& o : c->options) {
+        for (const auto& [name, value] : o.environment)
+            QVERIFY2(!name.contains(QLatin1String("OWNED")), qPrintable(o.key));
+    }
+    for (const RunnerSpec::Setting& s : c->settings)
+        QVERIFY2(!s.variable.contains(QLatin1String("OWNED")), qPrintable(s.key));
+    for (const auto& [name, value] : c->environment)
+        QVERIFY2(!name.contains(QLatin1String("OWNED")), qPrintable(name));
 }
 
 // larp (AMD) starts the way its package's bin/launch.ps1 does: larp's launch, plus the options.ini
