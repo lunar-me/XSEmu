@@ -625,7 +625,8 @@ void TestRunners::vodkaRdnaLaunchesAsItsAuthorsLauncherAndClaimsNoAddOn()
 }
 
 // jaxe starts the way its author's jaxe.ps1 does (Start-Game, Get-Launch): only its own JAXE_* variables,
-// the shader, thread-priority and memory options that launcher passes on every card, Anti-Lag 2 on, the
+// the shader, thread-priority, memory and present options that launcher passes on every card, Anti-Lag 2 and
+// 16x texture filtering on, the
 // budgets before "--" and -skipToIIS after it by default. Its store claims two paid add-ons unless JAXE_OWNED_ADDONS=0, which that launcher leaves
 // unset by default: here it is always 0, even when the launcher's own environment says otherwise.
 void TestRunners::jaxeLaunchesAsItsAuthorsLauncherAndClaimsNoAddOn()
@@ -662,9 +663,10 @@ void TestRunners::jaxeLaunchesAsItsAuthorsLauncherAndClaimsNoAddOn()
     };
     const QStringList always{QStringLiteral("JAXE_CACHE_DIR"),    QStringLiteral("JAXE_DATA_DIR"),     QStringLiteral("JAXE_DLSS_PATH"),
                              QStringLiteral("JAXE_FEED_DIRECT"),  QStringLiteral("JAXE_FSR_PATH"),     QStringLiteral("JAXE_MEMORY_ORPHANS"),
-                             QStringLiteral("JAXE_OWNED_ADDONS"), QStringLiteral("JAXE_SHADER_OPT"),   QStringLiteral("JAXE_TITLE_PRIO_CLAMP"),
-                             QStringLiteral("JAXE_XESS_PATH")};
-    QStringList withDefaults = always + QStringList{QStringLiteral("JAXE_ANTILAG2"), QStringLiteral("JAXE_PIPELINE_SMOOTH")};
+                             QStringLiteral("JAXE_OWNED_ADDONS"), QStringLiteral("JAXE_PRESENT_CAP"),  QStringLiteral("JAXE_SHADER_OPT"),
+                             QStringLiteral("JAXE_TITLE_PRIO_CLAMP"), QStringLiteral("JAXE_XESS_PATH")};
+    QStringList withDefaults = always + QStringList{QStringLiteral("JAXE_ANISOTROPY"), QStringLiteral("JAXE_ANISOTROPY_ALL"), QStringLiteral("JAXE_ANTILAG2"),
+                                                    QStringLiteral("JAXE_PIPELINE_SMOOTH")};
     withDefaults.sort();
     QCOMPARE(jaxeNames(defaults), withDefaults);
     QCOMPARE(defaults.value(QStringLiteral("JAXE_OWNED_ADDONS")), QStringLiteral("0"));
@@ -673,11 +675,15 @@ void TestRunners::jaxeLaunchesAsItsAuthorsLauncherAndClaimsNoAddOn()
     QCOMPARE(defaults.value(QStringLiteral("JAXE_TITLE_PRIO_CLAMP")), QStringLiteral("1"));
     QCOMPARE(defaults.value(QStringLiteral("JAXE_MEMORY_ORPHANS")), QStringLiteral("1"));
     QCOMPARE(defaults.value(QStringLiteral("JAXE_ANTILAG2")), QStringLiteral("1"));
+    QCOMPARE(defaults.value(QStringLiteral("JAXE_PRESENT_CAP")), QStringLiteral("1"));
+    QCOMPARE(defaults.value(QStringLiteral("JAXE_ANISOTROPY")), QStringLiteral("16"));
+    QCOMPARE(defaults.value(QStringLiteral("JAXE_ANISOTROPY_ALL")), QStringLiteral("1"));
     const auto inInstall = [j](const QString& path) { return QDir::toNativeSeparators(QDir(j->installDir()).filePath(path)); };
     const auto native = [](QString value) { return QDir::toNativeSeparators(value.replace(QLatin1Char('\\'), QLatin1Char('/'))); };
     QCOMPARE(native(defaults.value(QStringLiteral("JAXE_XESS_PATH"))), inInstall(QStringLiteral("bin/xess")));
     QCOMPARE(native(defaults.value(QStringLiteral("JAXE_DATA_DIR"))), QDir::toNativeSeparators(QDir(j->homeDir()).filePath(QStringLiteral("data"))));
-    QStringList withChoices = always + QStringList{QStringLiteral("JAXE_ANTILAG2"), QStringLiteral("JAXE_EVEN_PACING"), QStringLiteral("JAXE_FRAME_GENERATION"),
+    QStringList withChoices = always + QStringList{QStringLiteral("JAXE_ANISOTROPY"), QStringLiteral("JAXE_ANISOTROPY_ALL"), QStringLiteral("JAXE_ANTILAG2"),
+                                                   QStringLiteral("JAXE_EVEN_PACING"), QStringLiteral("JAXE_FRAME_GENERATION"),
                                                    QStringLiteral("JAXE_FRAME_GENERATOR"), QStringLiteral("JAXE_UPSCALER")};
     withChoices.sort();
     QCOMPARE(jaxeNames(chosen), withChoices);
