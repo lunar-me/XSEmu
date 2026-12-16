@@ -248,6 +248,8 @@ QString statusDetail(Services& s, const RunnerSpec& spec, const RunnerManager::S
     case S::Unavailable:
         if (!spec.replacedBy.isEmpty())
             return QStringLiteral("Replaced by %1, which installs in its place.").arg((Runners::find(spec.replacedBy) ? Runners::find(spec.replacedBy)->name : spec.replacedBy));
+        if (!spec.withdrawn.isEmpty())
+            return spec.withdrawn;
         return !spec.availableHere() ? spec.notHereReason() : QStringLiteral("No version is pinned yet.");
     case S::Failed: return st.error;
     case S::Missing: return QStringLiteral("Its folder %1 is gone.").arg(QDir::toNativeSeparators(spec.dataDir()));

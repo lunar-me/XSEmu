@@ -90,6 +90,20 @@ class Check(unittest.TestCase):
     def test_replaced_by_a_runner_not_in_the_list_is_refused(self):
         self.assertRefused(edited(lambda c: runner(c, "larp-amd").update(replacedBy="nobody")), "larp-amd", "nobody")
 
+    def test_a_withdrawn_runner_is_neither_replaced_nor_recommended(self):
+        withdrawn = "Removed from its home; it can no longer be installed."
+        self.assertRefused(edited(lambda c: runner(c, "sandbar").update(withdrawn=withdrawn, replacedBy="darner")), "sandbar", "replaced runner")
+        self.assertRefused(edited(lambda c: runner(c, "darner").update(withdrawn=withdrawn)), "darner", "recommended for a GPU")
+        def linux_recommended(catalog):
+            runner(catalog, "larp-community")["linux"]["recommendFor"] = ["nvidia"]
+        self.assertRefused(edited(linux_recommended), "larp-community", "recommended for a GPU")
+        def withdrawn_sandbar(catalog):
+            runner(catalog, "sandbar")["withdrawn"] = withdrawn
+            for key in ("recommendFor", "recommendWhy"):
+                runner(catalog, "sandbar").pop(key, None)
+        code, out = run(edited(withdrawn_sandbar))
+        self.assertEqual(code, 0, out)
+
     def test_carry_settings_may_name_a_runner_that_left_the_list(self):
         def carry(from_runner):
             return edited(lambda c: runner(c, "sandbar").update(carrySettings=[
@@ -208,6 +222,7 @@ class Check(unittest.TestCase):
         def replaced(catalog):
             runner(catalog, "larp-amd")["replacedBy"] = "larp"
             runner(catalog, "larp-amd")["source"] = {"kind": "fluxer", "label": "Fluxer"}
+            runner(catalog, "larp-amd").pop("withdrawn", None)
             del runner(catalog, "larp-amd")["repo"], runner(catalog, "larp-amd")["brokenVersions"]
         code, out = run(edited(replaced))
         self.assertEqual(code, 0, out)
@@ -215,7 +230,8 @@ class Check(unittest.TestCase):
     def test_a_release_runner_without_a_repo_passes_when_a_mirror_index_lists_its_versions(self):
         def indexed(catalog):
             darner = runner(catalog, "darner")
-            del darner["forge"], darner["repo"], darner["mirrors"]
+            del darner["forge"], darner["repo"]
+            darner.pop("mirrors", None)
             darner["assetUrl"] = "https://files.example.org/darner/{tag}/darner.exe"
         code, out = run(edited(indexed))
         self.assertEqual(code, 0, out)

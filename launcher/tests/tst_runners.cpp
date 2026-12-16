@@ -109,6 +109,7 @@ private slots:
     void meshShaderFamilies();
     void darnerRunner();
     void aReplacedRunnerInstallsNoMore();
+    void aWithdrawnRunnerInstallsNoMoreButKeepsPlaying();
     void aRunnerOnAForgeIsFetchedFromIt();
     void darnerNoLongerCarriesVictoryNvidiaSettings();
     void sandbarRunner();
@@ -759,7 +760,9 @@ void TestRunners::larpAmdLaunchesAsItsRelease()
     QVERIFY(l);
     QCOMPARE(l->repo, QStringLiteral("iceboerg00/larp-amd"));
     QCOMPARE(l->executable, QStringLiteral("bin/larp.exe"));
-    QCOMPARE(l->recommendFor, RunnerSpec::Vendor::Amd);
+    // withdrawn after its repository was taken down: recommended for no card, and installed copies keep running
+    QVERIFY(l->retired());
+    QCOMPARE(l->recommendFor, RunnerSpec::Vendor::Any);
     QVERIFY(!l->isBrokenVersion(l->releaseTag));
     for (const char* tag : {"v2026.12.05-amd-4", "v2026.12.05-amd-4.1", "v2026.12.05-amd-rdna2-test", "v2026.12.05-amd-rdna2-test2", "v2026.12.05-amd-rdna2-test3"})
         QVERIFY2(l->isBrokenVersion(QLatin1String(tag)), tag);
@@ -1142,8 +1145,8 @@ void TestRunners::meshShaderFamilies()
     QCOMPARE(rec(Runners::kVendorAmd, QStringLiteral("AMD Radeon RX 6600"), 6), QStringLiteral("victory-lite"));
     QCOMPARE(rec(Runners::kVendorIntel, QStringLiteral("Intel Arc A770"), 6), QStringLiteral("victory-lite"));
     QCOMPARE(rec(Runners::kVendorNvidia, QStringLiteral("NVIDIA GeForce GTX 1080"), 4), QStringLiteral("larp"));
-    QCOMPARE(rec(Runners::kVendorAmd, QStringLiteral("AMD Radeon RX 580"), 4), QStringLiteral("larp-community-amd"));
-    QCOMPARE(rec(Runners::kVendorAmd, QStringLiteral("AMD Radeon RX Vega 64"), 4), QStringLiteral("larp-community-amd"));
+    QCOMPARE(rec(Runners::kVendorAmd, QStringLiteral("AMD Radeon RX 580"), 4), QString());
+    QCOMPARE(rec(Runners::kVendorAmd, QStringLiteral("AMD Radeon RX Vega 64"), 4), QString());
     QCOMPARE(rec(Runners::kVendorIntel, QStringLiteral("Intel Iris Xe Graphics"), 6), QString());
 }
 
@@ -1248,8 +1251,7 @@ void TestRunners::darnerRunner()
     QCOMPARE(dn->executable, QStringLiteral("darner.exe"));
     QCOMPARE(dn->assetName, dn->executable);
     const QString release = QStringLiteral("/releases/download/") + dn->releaseTag + QStringLiteral("/darner.exe");
-    QCOMPARE(dn->downloadUrls(),
-             (QStringList{QStringLiteral("https://git.gtahub.st/TrustNo1/Darner") + release, QStringLiteral("https://github.com/tyr0nsur/Darner") + release}));
+    QCOMPARE(dn->downloadUrls(), (QStringList{QStringLiteral("https://git.gtahub.st/TrustNo1/Darner") + release}));
     QCOMPARE(dn->sourceLabel(), QStringLiteral("community mirror: TrustNo1/Darner"));
     // a repository on a forge: the update check asks it, so a newer Darner is offered (without a repo it never was)
     QCOMPARE(RunnerUpdate::apiBase(*dn), QUrl(QStringLiteral("https://git.gtahub.st/api/v1")));
@@ -1363,6 +1365,53 @@ void TestRunners::aReplacedRunnerInstallsNoMore()
     QVERIFY(m.isInstallable(replaced->id));
     QVERIFY(QFileInfo::exists(exe));
     QVERIFY(QDir(replaced->dataDir()).removeRecursively());
+}
+
+// A runner the catalog withdraws (larp (AMD): its repository was taken down) installs, updates and repairs
+// no more, with the catalog's reason, and passes out of the recommendation; a copy installed before keeps
+// running as it is, even one that lacks a file the catalog fetches into it, and nothing is deleted.
+void TestRunners::aWithdrawnRunnerInstallsNoMoreButKeepsPlaying()
+{
+    const RunnerSpec* withdrawn = Runners::find(QStringLiteral("larp-amd"));
+    QVERIFY(withdrawn);
+    QVERIFY(!withdrawn->withdrawn.isEmpty());
+    QVERIFY(withdrawn->replacedBy.isEmpty());
+    QVERIFY(withdrawn->isPinned());
+    QVERIFY(!withdrawn->fetches.isEmpty());
+
+    resetLocations();
+    RunnerManager m;
+    QCOMPARE(m.status(withdrawn->id).state, RunnerManager::State::Unavailable);
+    QVERIFY(!m.isInstallable(withdrawn->id));
+    QString error;
+    QVERIFY(!m.install(withdrawn->id, &error));
+    QCOMPARE(error, withdrawn->retiredReason());
+    QVERIFY2(error.contains(withdrawn->withdrawn), qPrintable(error));
+    QVERIFY(!QFileInfo::exists(withdrawn->installDir()));
+    auto installable = [&m](const QString& id) { return m.isInstallable(id); };
+    QVERIFY(Runners::recommend(Runners::kVendorAmd, QStringLiteral("Radeon RX 6800 XT"), 16 * kGb, 32 * kGb, installable).runnerId != withdrawn->id);
+
+    // a copy installed before keeps running, with no update or repair offered for the files it lacks
+    const QString exe = QDir(withdrawn->installDir()).filePath(withdrawn->executable);
+    QVERIFY(QDir().mkpath(QFileInfo(exe).absolutePath()));
+    {
+        QFile program(exe);
+        QVERIFY(program.open(QIODevice::WriteOnly));
+        program.write("installed");
+        QFile rec(QDir(withdrawn->dataDir()).filePath(QStringLiteral("runner.json")));
+        QVERIFY(rec.open(QIODevice::WriteOnly | QIODevice::Truncate));
+        rec.write(QJsonDocument(QJsonObject{{QStringLiteral("id"), withdrawn->id}, {QStringLiteral("version"), withdrawn->releaseTag},
+                                            {QStringLiteral("executable"), withdrawn->executable}})
+                      .toJson());
+    }
+    const RunnerManager::Status kept = m.status(withdrawn->id);
+    QCOMPARE(kept.state, RunnerManager::State::Installed);
+    QVERIFY(kept.updateVersion.isEmpty());
+    QVERIFY(kept.repairVersion.isEmpty());
+    QVERIFY(m.isRunnable(withdrawn->id));
+    QVERIFY(!m.install(withdrawn->id, &error));
+    QVERIFY(QFileInfo::exists(exe));
+    QVERIFY(QDir(withdrawn->dataDir()).removeRecursively());
 }
 
 // A variable an option or a setting sets is the launcher's to choose: with the option off, or the setting
@@ -1767,32 +1816,27 @@ void TestRunners::recommendation()
     const QString core; // nothing fits: no runner is recommended, and the reason says to pick one
     auto none = [](const QString&) { return false; };
     const auto vram = [](int gigabytes) { return quint64(gigabytes) * kGb; };
-    // larp (Community, AMD) is the AMD pick and larp the NVIDIA one, and never the other vendor's
+    // larp the NVIDIA pick. The AMD larps are withdrawn and recommended for no card, so an AMD card with
+    // more VRAM than VIctory-LITE's window gets no pick and is told to choose one
     const auto amd = Runners::recommend(Runners::kVendorAmd, QStringLiteral("Radeon RX 6800 XT"), vram(16), 32 * kGb, all);
-    QCOMPARE(amd.runnerId, QStringLiteral("larp-community-amd"));
-    QVERIFY(amd.reason.contains(QStringLiteral("larp (Community) publishes this build of its release for AMD Radeon GPUs, and it comes before larp (AMD)")));
+    QCOMPARE(amd.runnerId, core);
+    QVERIFY(amd.reason.contains(QStringLiteral("No runner for AMD GPUs")));
+    for (const char* id : {"larp-community", "larp-community-amd", "larp-amd"}) {
+        const RunnerSpec* withdrawn = Runners::find(QLatin1String(id));
+        QVERIFY2(withdrawn && withdrawn->retired() && !withdrawn->recommendedFor(RunnerSpec::Vendor::Amd)
+                     && !withdrawn->recommendedFor(RunnerSpec::Vendor::Nvidia), id);
+    }
     const auto geforce = Runners::recommend(Runners::kVendorNvidia, QStringLiteral("GeForce RTX 3080"), vram(10), 32 * kGb, all);
     QCOMPARE(geforce.runnerId, QStringLiteral("larp"));
     QVERIFY(geforce.reason.contains(QStringLiteral("larp's author lists an NVIDIA GPU as a requirement")));
     auto onlyLarps = [](const QString& id) { return id == QLatin1String("larp") || id == QLatin1String("larp-amd"); };
-    QCOMPARE(Runners::recommend(Runners::kVendorAmd, {}, vram(16), 32 * kGb, onlyLarps).runnerId, QStringLiteral("larp-amd"));
+    QCOMPARE(Runners::recommend(Runners::kVendorAmd, {}, vram(16), 32 * kGb, onlyLarps).runnerId, core);
     QCOMPARE(Runners::recommend(Runners::kVendorNvidia, {}, vram(16), 32 * kGb, onlyLarps).runnerId, QStringLiteral("larp"));
     QCOMPARE(Runners::recommend(Runners::kVendorIntel, QStringLiteral("Arc A770"), vram(16), 32 * kGb, onlyLarps).runnerId, core);
     // larp (GIMZZY) comes next on NVIDIA, and where no larp can be installed, the forks after them
     auto withoutLarp = [](const QString& id) { return id != QLatin1String("larp"); };
     QCOMPARE(Runners::recommend(Runners::kVendorNvidia, {}, vram(16), 32 * kGb, withoutLarp).runnerId, QStringLiteral("larp-gimzzy"));
-    QCOMPARE(Runners::recommend(Runners::kVendorAmd, {}, vram(16), 32 * kGb, withoutLarp).runnerId, QStringLiteral("larp-community-amd"));
-    // larp (AMD) is AMD's pick where larp (Community, AMD) cannot be installed
-    auto withoutCommunityAmd = [](const QString& id) { return id != QLatin1String("larp-community-amd"); };
-    const auto larpAmd = Runners::recommend(Runners::kVendorAmd, QStringLiteral("Radeon RX 6800 XT"), vram(16), 32 * kGb, withoutCommunityAmd);
-    QCOMPARE(larpAmd.runnerId, QStringLiteral("larp-amd"));
-    QVERIFY(larpAmd.reason.contains(QStringLiteral("larp (AMD) is larp with fixes for Radeon GPUs, picked where larp (Community, AMD) cannot be installed")));
-    QCOMPARE(Runners::recommend(Runners::kVendorNvidia, {}, vram(16), 32 * kGb, withoutCommunityAmd).runnerId, QStringLiteral("larp"));
     auto withoutLarps = [](const QString& id) { return !id.startsWith(QLatin1String("larp")); };
-    // the larps are the catalog's only AMD runners: without them, no AMD card gets one
-    const auto noAmd = Runners::recommend(Runners::kVendorAmd, QStringLiteral("Radeon RX 7900 XTX"), vram(24), 64 * kGb, withoutLarps);
-    QCOMPARE(noAmd.runnerId, core);
-    QVERIFY(noAmd.reason.contains(QStringLiteral("No runner for AMD GPUs")));
     // Darner is the NVIDIA pick after the larps wherever SandBar is not (here: a card not known to run mesh shaders)
     const auto nv = Runners::recommend(Runners::kVendorNvidia, QStringLiteral("NVIDIA GPU (sample)"), vram(12), 32 * kGb, withoutLarps);
     QCOMPARE(nv.runnerId, QStringLiteral("darner"));
@@ -1825,7 +1869,7 @@ void TestRunners::recommendation()
     QCOMPARE(Runners::recommend(Runners::kVendorNvidia, QStringLiteral("UHD Graphics 770"), vram(1), 32 * kGb, all).runnerId, QStringLiteral("larp"));
     QCOMPARE(Runners::recommend(Runners::kVendorNvidia, QStringLiteral("GeForce GTX 1650"), 0, 16 * kGb, all).runnerId, QStringLiteral("larp"));
     auto withoutLite = [](const QString& id) { return id != QLatin1String("victory-lite"); };
-    QCOMPARE(Runners::recommend(Runners::kVendorAmd, QStringLiteral("Radeon RX 6500 XT"), vram(4), 16 * kGb, withoutLite).runnerId, QStringLiteral("larp-community-amd"));
+    QCOMPARE(Runners::recommend(Runners::kVendorAmd, QStringLiteral("Radeon RX 6500 XT"), vram(4), 16 * kGb, withoutLite).runnerId, core);
 }
 
 void TestRunners::parsers_data()

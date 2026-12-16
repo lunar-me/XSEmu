@@ -105,6 +105,12 @@ class ReadPins(unittest.TestCase):
         unhosted = catalog({k: v for k, v in NV.items() if k != "repo"}, DEXNOM)
         self.assertEqual(pin_runners.read_pins(unhosted), [])
 
+    def test_a_withdrawn_runner_is_not_pinned_nor_listed_as_unhosted(self):
+        withdrawn = catalog(dict(NV, withdrawn="Removed from its home; it can no longer be installed."), DEXNOM)
+        self.assertEqual(pin_runners.read_pins(withdrawn), [])
+        homeless = catalog({k: v for k, v in NV.items() if k != "repo"} | {"withdrawn": "Gone."}, DEXNOM)
+        self.assertEqual(pin_runners.unhosted(homeless), [])
+
     def test_the_pin_carries_exactly_the_catalog_values(self):
         pin = pin_runners.read_pins(SOURCE)[0]
         self.assertEqual((pin.tag, pin.sha256), (NV["releaseTag"], NV["assetSha256"]))

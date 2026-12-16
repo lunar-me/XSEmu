@@ -98,6 +98,14 @@ struct RunnerSpec {
     // The id of the runner that took this one's place. A copy already installed keeps running, but
     // nothing installs, repairs or updates this one any more and the recommendation passes it over.
     QString replacedBy;
+    // Why the runner can no longer be installed though nothing took its place (its home is gone), as a
+    // sentence people read. Like replacedBy, a copy already installed keeps running and keeps its saves,
+    // but nothing installs, repairs or updates it any more and the recommendation passes it over.
+    QString withdrawn;
+    // Replaced or withdrawn: nothing installs, repairs or updates it any more.
+    bool retired() const { return !replacedBy.isEmpty() || !withdrawn.isEmpty(); }
+    // Why it can no longer be installed, as a sentence; empty while it can.
+    QString retiredReason() const;
     // The only console preset the runner can use ("anaconda" or "lockhart"); empty when it accepts
     // either. A game that runs with it starts as that console whatever the settings say.
     QString consoleOnly;

@@ -252,6 +252,9 @@ void TestRunnerCatalog::anEntryThatBreaksARuleIsLeftOutByName()
         {with(with(releaseRunner(QStringLiteral("broken-retired")), QStringLiteral("brokenVersions"), QJsonArray{QStringLiteral("v0.9.0")}), QStringLiteral("replacedBy"),
               QStringLiteral("good")),
          QStringLiteral("replaced runner")},
+        {with(with(releaseRunner(QStringLiteral("withdrawn-replaced")), QStringLiteral("withdrawn"), QStringLiteral("Gone.")), QStringLiteral("replacedBy"),
+              QStringLiteral("good")),
+         QStringLiteral("withdrawn")},
         {with(releaseRunner(QStringLiteral("config-value")), QStringLiteral("configPaths"),
               QJsonArray{QJsonObject{{QStringLiteral("key"), QStringLiteral("x")}, {QStringLiteral("value"), QStringLiteral("C:/Windows")}, {QStringLiteral("create"), true}}}),
          QStringLiteral("value")},
@@ -1156,8 +1159,18 @@ void TestRunnerCatalog::theLinuxBlockIsReadAndForLinuxAppliesIt()
     QVERIFY(onLinux.fileSha256 != community.fileSha256);
     QCOMPARE(onLinux.executable, community.executable);
     QVERIFY(onLinux.setup.isEmpty()); // the NVIDIA driver profile means nothing under Proton
-    QVERIFY(onLinux.recommendedFor(RunnerSpec::Vendor::Nvidia) && onLinux.recommendedFor(RunnerSpec::Vendor::Amd));
+    // withdrawn after its repository was taken down: recommended for no card there either
+    QVERIFY(!community.withdrawn.isEmpty());
+    QVERIFY(!onLinux.recommendedFor(RunnerSpec::Vendor::Nvidia) && !onLinux.recommendedFor(RunnerSpec::Vendor::Amd));
     QVERIFY(onLinux.isPinned());
+    // a supported Linux package's own recommendation applies there
+    QJsonObject linuxPick = releaseRunner(QStringLiteral("linux-pick"));
+    linuxPick.insert(QStringLiteral("linux"), QJsonObject{{QStringLiteral("support"), QStringLiteral("supported")},
+                                                          {QStringLiteral("recommendFor"), QJsonArray{QStringLiteral("nvidia"), QStringLiteral("amd")}}});
+    const RunnerCatalog picked = RunnerCatalog::parse(document({linuxPick}));
+    QCOMPARE(picked.runners.size(), 1);
+    const RunnerSpec pickedOnLinux = picked.runners.first().forLinux();
+    QVERIFY(pickedOnLinux.recommendedFor(RunnerSpec::Vendor::Nvidia) && pickedOnLinux.recommendedFor(RunnerSpec::Vendor::Amd));
     QVERIFY(onLinux.disclaimer.startsWith(community.linuxBuild.note)); // what its players report, on its card too
     const RunnerSpec twice = onLinux.forLinux();
     QCOMPARE(twice.assetName, onLinux.assetName);
@@ -1177,7 +1190,8 @@ void TestRunnerCatalog::theLinuxBlockIsReadAndForLinuxAppliesIt()
     const RunnerSpec communityAmd = byId("larp-community-amd");
     QCOMPARE(communityAmd.repo, community.repo);
     QVERIFY(communityAmd.assetName.contains(QStringLiteral("-amd-windows-amd-")));
-    QCOMPARE(communityAmd.recommendFor, RunnerSpec::Vendor::Amd);
+    QCOMPARE(communityAmd.recommendFor, RunnerSpec::Vendor::Any);
+    QCOMPARE(communityAmd.withdrawn, community.withdrawn);
     QVERIFY(communityAmd.setup.isEmpty());
     QCOMPARE(communityAmd.linuxBuild.support, S::None);
     QCOMPARE(communityAmd.forLinux().recommendFor, RunnerSpec::Vendor::Any);

@@ -1363,12 +1363,11 @@
         "no clearOnVersionChange: the fork's translated shaders are keyed by the translator's own sources and settings (larp-gpu shader_cache.rs), and its pipeline blobs by adapter and driver (cache\\pipelines\\blobs-windows-v1-<adapter>-<driver>-plain, docs/releases.md), so a new version reuses what still fits and starts anew where it does not. Each release's notes label the change to the cache NONE, PARTIAL or FULL, and patch releases aim for NONE (v1.3.1 is FULL once against v1.3.0, for its translator fixes, and larp starts anew by itself); emptying the cache at every update would force the whole first-start compile again for nothing.",
         "recommendFor: its Windows release is its NVIDIA build (its AMD build is larp (Community, AMD), the entry after it). It comes after larp and larp (GIMZZY) in the list, so it is NVIDIA's pick only where neither can be installed. On Linux its Linux package is the pick for NVIDIA and AMD cards (linux.recommendFor).",
         "mods: before the title starts it loads every .dll and .asi in <Larp>\\mods (and %LOCALAPPDATA%\\larp\\mods; LARP_NO_MODS=1 turns it off; mods.rs at the tag), so plugins go flat into {installDir}/Larp/mods; game-file mods play from the linked folder",
-        "linux: the Linux/Proton package keeps the Windows one's layout (Larp\\bin\\larp.exe, a Windows program larp's maintainers build for Wine, with the same DLSS and FSR folders; 87 replacement shaders with 7 .interface files, as in the AMD build) plus its maintainers' linux\\run.sh, setup.sh and common.sh and README-LINUX.txt, which the launcher does not run. The launcher starts larp.exe through Proton in the runner's own prefix (docs/launcher-linux.md) with the environment run.sh sets for each GPU vendor (wine.nvidiaEnvironment, wine.amdEnvironment). Its run.sh, unchanged from v1.3.0 to v1.3.1, also reports Windows 11 to larp.exe in its prefix on AMD cards (Wine's AppDefaults\\larp.exe Version win11; LARP_WIN11=0 skips it), as AMD's FidelityFX frame generation does not start on the Windows 10 Proton reports; the catalog has no registry step for a prefix, so under the launcher FSR frame generation on AMD may stay off. v1.3.1 fixes the blocky sun shadows on NVIDIA cards that were v1.3.0's known issue for Linux (#432, 32-lane hosts) and names no Linux issue of its own."
+        "linux: the Linux/Proton package keeps the Windows one's layout (Larp\\bin\\larp.exe, a Windows program larp's maintainers build for Wine, with the same DLSS and FSR folders; 87 replacement shaders with 7 .interface files, as in the AMD build) plus its maintainers' linux\\run.sh, setup.sh and common.sh and README-LINUX.txt, which the launcher does not run. The launcher starts larp.exe through Proton in the runner's own prefix (docs/launcher-linux.md) with the environment run.sh sets for each GPU vendor (wine.nvidiaEnvironment, wine.amdEnvironment). Its run.sh, unchanged from v1.3.0 to v1.3.1, also reports Windows 11 to larp.exe in its prefix on AMD cards (Wine's AppDefaults\\larp.exe Version win11; LARP_WIN11=0 skips it), as AMD's FidelityFX frame generation does not start on the Windows 10 Proton reports; the catalog has no registry step for a prefix, so under the launcher FSR frame generation on AMD may stay off. v1.3.1 fixes the blocky sun shadows on NVIDIA cards that were v1.3.0's known issue for Linux (#432, 32-lane hosts) and names no Linux issue of its own.",
+        "withdrawn (2026-12-16): larpcity/larp was taken down on GitHub on 2026-12-15 after a takedown notice, so its release assets no longer download (HTTP 404). The launcher installs, updates and repairs it no more and the recommendation passes it over; a copy already installed keeps playing and keeps its saves. recommendFor and recommendWhy are dropped too, so launchers older than the withdrawn field stop recommending it. XSEmu's own R2 copies of other runners are unchanged."
       ],
       "summary": "larp's community fork: DLSS and FSR with frame generation, HDR10, DualSense triggers and button prompts, mouse and keyboard with controls profiles in the F10 menu, and frequent fixes from many contributors.",
       "badge": "NVIDIA",
-      "recommendFor": "nvidia",
-      "recommendWhy": "larp (Community) publishes its Windows release for NVIDIA GPUs",
       "licence": "GPL-3.0-or-later",
       "terms": [
         {
@@ -1417,6 +1416,7 @@
         }
       ],
       "note": "Its maintainers' release package, unchanged. It includes compiled replacement shaders made from game files, and NVIDIA's DLSS files under NVIDIA's own licence. Against the game stopping with a removed device on an NVIDIA card it needs the driver's shader heap raised once: the launcher asks before the first Play and sets it on your word, with Windows asking for administrator rights once (Set NVIDIA driver profile, below; Remove takes it away). The first start translates every shader and builds the pipelines; later runs and most updates reuse them, so keep the cache.",
+      "withdrawn": "Removed from GitHub after a takedown notice; it can no longer be installed. A copy already installed keeps playing and keeps its saves.",
       "linux": {
         "support": "supported",
         "note": "Runs through Proton with the Linux package its maintainers publish in each release, beside the Windows ones. On AMD cards FSR frame generation may not start, as the launcher does not set up the Windows 11 report the package's own script adds to its prefix.",
@@ -1424,7 +1424,6 @@
         "assetName": "larp-v1.3.1-linux-linux-FULL.zip",
         "assetSha256": "f290cb841ea9287383e3ba559795ff3d44477ae27f0ca99d64f7c9e738be999e",
         "fileSha256": {"Larp/bin/larp.exe": "d3ca942e2c0905c43d046448eab7c949ab3c6d0372744a6db6a99087bf6b7a55"},
-        "recommendFor": ["nvidia", "amd"],
         "wine": {
           "winetricks": ["d3dcompiler_47"],
           "prefixFiles": [
@@ -1831,12 +1830,11 @@
         "the launch is larp (Community)'s: its bin\\launch.ps1 differs from the NVIDIA build's only in options.ini's fsr_fg_version (default, or a version such as 3.1, for an RX 9000 card whose frame generation misbehaves), set as LARP_FSR_FG_VERSION, which is a setting here. At v1.3.1 both builds' launch.ps1 also read the player's user.env and user.ps1 last, which the launcher does not use. The MFG unlocker switch and the NVIDIA driver profile step are NVIDIA's and left out. clearEnvironment is larp (Community)'s, LARP_OWNED included, and its comments say what v1.3.1 does with add-ons (the same in this build's source, 87f9017).",
         "recommendFor: AMD. It comes after larp (AMD) in the list, so it is AMD's pick only where that one cannot be installed. Not on Linux: there larp (Community)'s own Linux package runs on AMD cards too.",
         "no clearOnVersionChange, for the reason given for larp (Community): the translated shaders and pipeline blobs are keyed so a new version reuses what still fits. v1.3.1 keeps every AMD workaround of v1.3.0; its notes name black roads and blocky shadows as not fixed on AMD (the tiled-shadow and flicker fixes are for NVIDIA and 32-lane hosts).",
-        "mods: as larp (Community): plugins (.dll, .asi) go flat into {installDir}/Larp/mods, and game-file mods play from the linked folder"
+        "mods: as larp (Community): plugins (.dll, .asi) go flat into {installDir}/Larp/mods, and game-file mods play from the linked folder",
+        "withdrawn (2026-12-16): larpcity/larp was taken down on GitHub on 2026-12-15 after a takedown notice, so its release assets no longer download (HTTP 404). The launcher installs, updates and repairs it no more and the recommendation passes it over; a copy already installed keeps playing and keeps its saves. recommendFor and recommendWhy are dropped too, so launchers older than the withdrawn field stop recommending it. XSEmu's own R2 copies of other runners are unchanged."
       ],
       "summary": "larp (Community)'s build for AMD Radeon cards, from the same release: FSR upscaling and frame generation, HDR10, DualSense triggers and button prompts, and mouse and keyboard with controls profiles in the F10 menu.",
       "badge": "AMD Radeon",
-      "recommendFor": "amd",
-      "recommendWhy": "larp (Community) publishes this build of its release for AMD Radeon GPUs, and it comes before larp (AMD)",
       "licence": "GPL-3.0-or-later",
       "terms": [
         {
@@ -1878,6 +1876,7 @@
         }
       ],
       "note": "Its maintainers' AMD release package, unchanged. It includes compiled replacement shaders made from game files, and AMD's FidelityFX files under AMD's own licence. The first start translates every shader and builds the pipelines; later runs and most updates reuse them, so keep the cache.",
+      "withdrawn": "Removed from GitHub after a takedown notice; it can no longer be installed. A copy already installed keeps playing and keeps its saves.",
       "linux": {
         "support": "none",
         "note": "Not on Linux as a package of its own: there larp (Community) installs its Linux package, which runs on AMD cards too."
@@ -2252,12 +2251,11 @@
         "add-ons: LARP_OWNED is cleared and never set. At amd-4.7.3 no code reads it: its one mention is the pipeline manifest's list of variables that do not key the pipeline blobs (larp-gpu pipeline/manifest.rs). The store answers as an offline console whatever the environment: the game's own licence is valid, the entitled-products query is empty and every durable's licence is not valid (larp-hle modules/xstore.rs, unchanged since 4.6.1).",
         "brokenVersions: v2026.12.05-amd-4 and v2026.12.05-amd-4.1 are withdrawn by their author (characters drawn as their hair alone, and some PCs could not start); the v2026.12.05-amd-rdna2-test, -test2 and -test3 pre-releases are test builds that ship only larp.exe (and launch.ps1). scripts/pin_runners.py never moves a pin to a pre-release or to a version listed here. supersededVersions: every earlier dated tag that is not in brokenVersions (v2026.12.05-amd-fix to v2026.12.06-amd-4.5.1) sorts above amd-<n> by version order, so without the list a copy at one would never be offered the pin as an update (RunnerUpdate::isNewerTag); amd-4.6 to amd-4.7.2 sort below amd-4.7.3 and need no entry.",
         "clearOnVersionChange: the fork keeps larp's cache layout at 3b762b7 (apps/larp/src/run.rs, larp-core config.rs): shaders\\, pipelines\\, dstorage\\ and images\\ under LARP_CACHE_DIR; the translated shaders and pipeline blobs are emptied when the installed version changes, as for larp. Its notes give the first start's translation of every shader as about 20 minutes (4.7's: once per version; 4.7.2 and 4.7.3 kept 4.7.1's).",
-        "mods: before the title starts it loads every .dll and .asi in <package>\\mods (also bin\\mods and %LOCALAPPDATA%\\larp\\mods; subfolders are not read; LARP_NO_MODS=1 turns it off; apps/larp/src/mods.rs, unchanged at amd-4.7.3), so plugins go flat into {installDir}/mods; it reads the game only from the folder it is given, so game-file mods play from the linked folder"
+        "mods: before the title starts it loads every .dll and .asi in <package>\\mods (also bin\\mods and %LOCALAPPDATA%\\larp\\mods; subfolders are not read; LARP_NO_MODS=1 turns it off; apps/larp/src/mods.rs, unchanged at amd-4.7.3), so plugins go flat into {installDir}/mods; it reads the game only from the folder it is given, so game-file mods play from the linked folder",
+        "withdrawn (2026-12-16): iceboerg00/larp-amd was taken down on GitHub on 2026-12-15 after a takedown notice, so its release assets no longer download (HTTP 451). The launcher installs, updates and repairs it no more and the recommendation passes it over; a copy already installed keeps playing and keeps its saves. recommendFor and recommendWhy are dropped too, so launchers older than the withdrawn field stop recommending it. XSEmu's own R2 copies of other runners are unchanged."
       ],
       "summary": "larp with fixes for AMD Radeon cards (a black picture, faces and water, and the RX 6000 crash once the world loads), with FSR upscaling and frame generation.",
       "badge": "AMD Radeon",
-      "recommendFor": "amd",
-      "recommendWhy": "larp (AMD) is larp with fixes for Radeon GPUs, picked where larp (Community, AMD) cannot be installed",
       "licence": "GPL-3.0-or-later",
       "terms": [
         {
@@ -2355,6 +2353,7 @@
         }
       ],
       "note": "Its author's release package, unchanged, with Intel's XeSS frame generation files fetched from Intel beside it as its own launch script does. It includes compiled replacement shaders made from game files, and NVIDIA's DLSS files under NVIDIA's own licence (unused on AMD cards). The first start translates every shader and builds the pipelines: about 20 minutes once, and again after an update that changes them. For NVIDIA cards, use larp.",
+      "withdrawn": "Removed from GitHub after a takedown notice; it can no longer be installed. A copy already installed keeps playing and keeps its saves.",
       "linux": {
         "support": "experimental",
         "note": "Experimental on Linux: the Windows package runs through Proton. Its notes since 4.6.1 name no test on Linux.",
@@ -8913,8 +8912,8 @@
       "name": "Darner",
       "comments": [
         "Darner: VIctory-NVIDIA under its new name, from the same author, since the GitHub repository went under a DMCA block (HTTP 451, 2026-12-01). Since about 2026-12-10 its releases are built on a new base (NOTICE.md: LarpCity's larp, branch main at 0fb659f67, GPL-3.0-or-later, renamed; the earlier Darner's features carried over as CARRY.md lists): darner.exe, DARNER_* variables, its home in DARNER_HOME. The new base reads no VICTORY_* name and has no play subcommand and no --set option any more (apps/darner/src/play.rs is gone), so the launch, the switches and the settings below are the new base's.",
-        "Codeberg's TrustNo1-Coder/Darner and the CodeFloe home after it are gone (HTTP 404). Its author's repository is TrustNo1/Darner on the community mirror. The pin, v2026.12.14.08 (2026-12-15, origin/main 04007a3d), is its newest release (checked 2026-12-15; it releases several times a day); its one asset, darner.exe (321,229,824 bytes), hashes the same as tyr0nsur/Darner's copy of the release, whose digest GitHub publishes. The entry was last checked by hand at v2026.12.14.08, after v2026.12.04.01. An update a mirror lists is marked Unverified, and pin_runners.py leaves a pin a mirror answered for to a person.",
-        "mirrors: tyr0nsur/Darner, an unofficial GitHub copy synced hourly whose release of the pin hashes the same (checked 2026-12-15). The community mirror's copy of its Codeberg home is no longer listed: it stops at v2026.12.01.02 (checked 2026-12-15), so it cannot serve a pin of the new base.",
+        "Codeberg's TrustNo1-Coder/Darner and the CodeFloe home after it are gone (HTTP 404). Its author's repository is TrustNo1/Darner on the community mirror. The pin, v2026.12.14.08 (2026-12-15, origin/main 04007a3d), is its newest release (checked 2026-12-15; it releases several times a day); its one asset, darner.exe (321,229,824 bytes), hashed the same as the GitHub copy of the release then listed as a mirror, whose digest GitHub published. The entry was last checked by hand at v2026.12.14.08, after v2026.12.04.01. An update a mirror lists is marked Unverified, and pin_runners.py leaves a pin a mirror answered for to a person.",
+        "mirrors: none. tyr0nsur/Darner, the unofficial GitHub copy listed until 2026-12-16, was taken down on GitHub on 2026-12-15 after a takedown notice (HTTP 451). The community mirror's copy of its Codeberg home is not listed either: it stops at v2026.12.01.02, so it cannot serve a pin of the new base.",
         "darner.exe is the whole release: built into it are the Agility SDK 1.620.2's D3D12Core.dll with Microsoft's licence text (written into D3D12\\ beside it at each start, apps/darner/src/agility.rs), NVIDIA's nvngx_dlssnr.dll 310.9.16 (\"NVIDIA DLSSNR\", written into dlss5-compat\\ beside it at each start for the experimental DLSS 5 row of its F1 menu, which loads it through Darner's own darner_nvngx.dll forwarder and patches its card check at run time; it is in no public NVIDIA SDK, so its terms are not known), compiled replacement shaders made from the game's own shader programs (written into shader-replace\\<bundle> under DARNER_HOME unless DARNER_SHADER_REPLACE names a folder), and D3D12 Memory Allocator and NVIDIA Image Scaling (MIT, crates/darner-gpu).",
         "fetches: what darner.exe would download itself (darner get-dlss, darner get-fsr, and the offer at a start, which asks only in a console: a start without one, as here, only says what is missing). NVIDIA's from Streamline v2.14.16's zip, the members its get-nvidia-sdks.ps1 keeps (sl.interposer, sl.common, sl.dlss, sl.dlss_g, sl.reflex, sl.pcl, nvngx_dlss, nvngx_dlssg and nvngx_dlssd 310.9.16, with Streamline's licence and the DLSS, Reflex and NIS licence files), into dlss\\; AMD's FidelityFX SDK v2.4.0 signed loader, upscaler and frame generation, the files whose SHA-256 darner.exe checks, with AMD's license.md, into fsr\\; and the licences of D3D12 Memory Allocator and NVIDIA Image Scaling into licenses\\. DARNER_DLSS_PATH and DARNER_STREAMLINE_DIR name dlss\\ and DARNER_FSR_PATH names fsr\\, so they are used and the start's offer is not needed.",
         "the launch is the one its author's launchers (docs/launchers/*.bat at the tag) and its double-click start use: darner.exe run <exe> --console series-s|series-x --execute. Its launchers also set DARNER_DISPLAY_MODE=borderless (Borderless fullscreen below; the window is docked here), DARNER_PRELOAD_THREADS=high and the controls of each one's input mode (Controls below). Its FULL package's launch.ps1 clears every inherited DARNER_* variable first: clearEnvironment is every DARNER_* name in its source and docs at the tag but those set here.",
@@ -8927,7 +8926,6 @@
       "author": "TrustNo1-Coder",
       "forge": "https://git.gtahub.st",
       "repo": "TrustNo1/Darner",
-      "mirrors": [{"repo": "tyr0nsur/Darner"}],
       "summary": "TrustNo1 NVIDIA under its new name, for NVIDIA RTX, with DLSS and optional frame generation.",
       "badge": "NVIDIA RTX",
       "licence": "GPL-3.0-or-later",

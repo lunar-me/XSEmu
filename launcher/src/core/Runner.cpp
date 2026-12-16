@@ -197,6 +197,15 @@ QString RunnerSpec::fromLabel() const
     return source.label.isEmpty() ? QString() : QStringLiteral("From %1").arg(source.label);
 }
 
+QString RunnerSpec::retiredReason() const
+{
+    if (!replacedBy.isEmpty()) {
+        const RunnerSpec* successor = Runners::find(replacedBy);
+        return QStringLiteral("%1 can no longer be installed: %2 replaces it.").arg(name, successor ? successor->name : replacedBy);
+    }
+    return withdrawn.isEmpty() ? QString() : QStringLiteral("%1: %2").arg(name, withdrawn);
+}
+
 QString RunnerSpec::termsKey() const
 {
     if (terms.isEmpty())
