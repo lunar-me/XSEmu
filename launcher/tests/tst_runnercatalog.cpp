@@ -139,6 +139,7 @@ private slots:
     void vodkaIsItsAuthorsGitHubPackageWithTheFilesItsLauncherFetches();
     void vodkaRdnaIsItsAuthorsGitHubPackageWithEveryFileItsLauncherFetches();
     void jaxeIsItsAuthorsPackageFromTheCommunityMirrorWithItsLicencesAndXess();
+    void larpMoreBetterIsItsAuthorsGitHubPackageForEveryGpuWithXessAndItsLicences();
     void categoriesAreReadAndOneMissingOrUnknownIsOther();
     void everyBuiltInSwitchAndChoiceNamesAKnownCategory();
 
@@ -1176,7 +1177,7 @@ void TestRunnerCatalog::theLinuxBlockIsReadAndForLinuxAppliesIt()
     QCOMPARE(twice.assetName, onLinux.assetName);
     QCOMPARE(twice.disclaimer, onLinux.disclaimer);
 
-    for (const char* id : {"larp", "larp-amd", "larp-gimzzy", "clancy", "vodka", "vodka-rdna", "jaxe", "sandbar", "darner"}) {
+    for (const char* id : {"larp", "larp-amd", "larp-gimzzy", "clancy", "vodka", "vodka-rdna", "jaxe", "larp-more-better", "sandbar", "darner"}) {
         const RunnerSpec r = byId(id);
         QCOMPARE(r.linuxBuild.support, S::Experimental);
         const RunnerSpec l = r.forLinux();
@@ -1693,6 +1694,88 @@ void TestRunnerCatalog::jaxeIsItsAuthorsPackageFromTheCommunityMirrorWithItsLice
     QCOMPARE(jaxe.setup.size(), 1);
     QCOMPARE(jaxe.setup.first().apply.args, (QStringList{QStringLiteral("nv-profile"), QStringLiteral("--mb"), QStringLiteral("2048")}));
     QCOMPARE(jaxe.mods.pluginsInto, QStringLiteral("{installDir}/mods"));
+}
+
+// larp-more-better's release zip carries its third-party DLLs but leaves XeSS to its launch script, which
+// downloads it from Intel's release when XeSS frame generation is asked for, and leaves out several licences:
+// the catalog fetches both, each licence beside its part. Its pin moves only while that launch script stays
+// the same, its asset's name carries the version, and it is for every GPU without being recommended for one.
+void TestRunnerCatalog::larpMoreBetterIsItsAuthorsGitHubPackageForEveryGpuWithXessAndItsLicences()
+{
+    const RunnerCatalog c = RunnerCatalog::parse(RunnerCatalog::builtIn());
+    const auto it = std::find_if(c.runners.begin(), c.runners.end(), [](const RunnerSpec& r) { return r.id == QLatin1String("larp-more-better"); });
+    QVERIFY(it != c.runners.end());
+    const RunnerSpec& lmb = *it;
+    QCOMPARE(lmb.repo, QStringLiteral("larp-more-better/larp-more-better"));
+    QVERIFY(lmb.fromGitHub() && lmb.assetUrl.isEmpty());
+    QCOMPARE(lmb.source.kind, RunnerSpec::Source::Kind::GitHub);
+    QCOMPARE(lmb.source.url, QStringLiteral("https://github.com/larp-more-better/larp-more-better"));
+    QCOMPARE(lmb.licence, QStringLiteral("GPL-3.0-or-later"));
+    QCOMPARE(lmb.assetName, QStringLiteral("larp-more-better-%1-universal.zip").arg(lmb.releaseTag));
+    QCOMPARE(lmb.downloadUrl(), QStringLiteral("https://github.com/larp-more-better/larp-more-better/releases/download/%1/%2").arg(lmb.releaseTag, lmb.assetName));
+    QCOMPARE(lmb.badge, QStringLiteral("All GPUs"));
+    for (const char* gpu : {"NVIDIA", "AMD", "Intel"})
+        QVERIFY2(lmb.summary.contains(QLatin1String(gpu)), gpu);
+    QCOMPARE(lmb.recommendFor, RunnerSpec::Vendor::Any);
+    QCOMPARE(lmb.executable, QStringLiteral("bin/larp.exe"));
+    for (const char* file : {"bin/larp.exe", "bin/launch.ps1"})
+        QVERIFY2(std::any_of(lmb.fileSha256.cbegin(), lmb.fileSha256.cend(), [file](const auto& f) { return f.first == QLatin1String(file); }), file);
+
+    QSet<QString> places;
+    for (const RunnerSpec::Fetch& f : lmb.fetches) {
+        QVERIFY2(f.url.startsWith(QLatin1String("https://")), qPrintable(f.url));
+        QVERIFY2(!places.contains(f.to), qPrintable(f.to));
+        places.insert(f.to);
+        QCOMPARE(f.member.isEmpty(), f.archiveSha256.isEmpty());
+        if (f.to.startsWith(QLatin1String("bin/xess/")))
+            QVERIFY2(f.url.startsWith(QLatin1String("https://github.com/intel/xess/releases/download/")), qPrintable(f.url));
+    }
+    // what launch.ps1's Get-Xess puts in bin\xess, and a licence beside each part the package carries without one
+    for (const char* file : {"bin/xess/libxess_fg.dll", "bin/xess/libxell.dll", "bin/xess/LICENSE-XeSS.txt", "bin/D3D12/LICENSE.txt", "bin/fsr/license.md",
+                             "bin/dlss/LICENSE.txt", "bin/SDL3-LICENSE.txt", "licenses/libdeflate-COPYING.txt", "licenses/opus-COPYING.txt",
+                             "licenses/D3D12MemoryAllocator-LICENSE.txt", "licenses/NVIDIAImageScaling-LICENSE.txt", "licenses/RenoDX-LICENSE.txt"})
+        QVERIFY2(places.contains(QString::fromLatin1(file)), file);
+    QVERIFY(!places.contains(QStringLiteral("bin/xess/libxess.dll"))); // Get-Xess takes only frame generation's two
+
+    QVERIFY(!lmb.terms.isEmpty());
+    QCOMPARE(lmb.terms.first().name, QStringLiteral("larp-more-better"));
+    QVERIFY(std::any_of(lmb.terms.cbegin(), lmb.terms.cend(), [](const RunnerSpec::Term& t) {
+        return t.from == RunnerSpec::Term::From::Fetch && t.name.startsWith(QLatin1String("Intel XeSS"));
+    }));
+    QVERIFY(std::none_of(lmb.terms.cbegin(), lmb.terms.cend(), [](const RunnerSpec::Term& t) { return t.unknown(); }));
+
+    // every switch and choice has its own category in the catalog itself, not Other by default
+    const QJsonArray runners = QJsonDocument::fromJson(RunnerCatalog::builtIn()).object().value(QStringLiteral("runners")).toArray();
+    const auto raw = std::find_if(runners.begin(), runners.end(), [](const QJsonValue& r) { return r.toObject().value(QStringLiteral("id")) == QLatin1String("larp-more-better"); });
+    QVERIFY(raw != runners.end());
+    for (const char* list : {"options", "settings"}) {
+        const QJsonArray rows = raw->toObject().value(QLatin1String(list)).toArray();
+        QVERIFY(!rows.isEmpty());
+        for (const QJsonValue& row : rows)
+            QVERIFY2(row.toObject().contains(QStringLiteral("category")), qPrintable(row.toObject().value(QStringLiteral("key")).toString()));
+    }
+
+    QStringList set;
+    for (const auto& [name, value] : lmb.environment)
+        set << name;
+    for (const RunnerSpec::Option& o : lmb.options) {
+        for (const auto& [name, value] : o.environment)
+            set << name;
+    }
+    for (const RunnerSpec::Setting& s : lmb.settings)
+        set << s.variable;
+    for (const char* name : {"LARP_CACHE_DIR", "LARP_DATA_DIR", "LARP_DLSS_PATH", "LARP_FSR_PATH", "LARP_STREAMLINE_DIR", "LARP_SKIP_INTRO", "LARP_XESS_FG"})
+        QVERIFY2(set.contains(QString::fromLatin1(name)), name);
+    QVERIFY(!set.join(QLatin1Char(' ')).contains(QLatin1String("OWNED")));
+    QVERIFY(lmb.clearEnvironment.contains(QStringLiteral("LARP_OWNED")));
+    for (const QString& name : lmb.clearEnvironment) {
+        QVERIFY2(name.startsWith(QLatin1String("LARP_")), qPrintable(name));
+        QVERIFY2(!set.contains(name), qPrintable(name));
+    }
+    QCOMPARE(lmb.setup.size(), 1);
+    QCOMPARE(lmb.setup.first().gpu, RunnerSpec::Vendor::Nvidia);
+    QCOMPARE(lmb.setup.first().apply.args, (QStringList{QStringLiteral("nv-profile"), QStringLiteral("--mb"), QStringLiteral("2048")}));
+    QCOMPARE(lmb.mods.pluginsInto, QStringLiteral("{installDir}/mods"));
 }
 
 // A switch's and a choice's category places it on Game settings. A catalog from before the field, or

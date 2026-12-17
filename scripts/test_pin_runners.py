@@ -1077,6 +1077,73 @@ class VodkaRdna(unittest.TestCase):
         self.assertFalse(pin_runners.change_is_pins(text(self.catalog), text(after)))
 
 
+class LarpMoreBetter(unittest.TestCase):
+    """The catalog's own larp-more-better pin: its zip's name carries the version (and so does the one
+    folder in it), the next release's zip of the same shape takes its place, and a release that changes
+    its launch script (fetchLists) holds the pin."""
+
+    def setUp(self):
+        self.catalog = runner_catalog.load()
+        self.pin = next(p for p in pin_runners.read_pins(self.catalog) if p.runner_id == "larp-more-better")
+        number = self.pin.tag[1:].split(".")
+        self.next_tag = "v" + ".".join(number[:-1] + [str(int(number[-1]) + 1)])
+
+    def asset(self, tag: str) -> str:
+        return self.pin.asset.replace(self.pin.tag, tag)
+
+    def release(self, tag: str, **extra) -> dict:
+        return dict({"tag_name": tag, "draft": False, "prerelease": False,
+                     "assets": [{"name": f"larp-more-better-{tag}-SHA256SUMS.txt", "digest": "sha256:" + "cd" * 32},
+                                {"name": self.asset(tag), "digest": "sha256:" + "ab" * 32,
+                                 "browser_download_url": f"https://example.org/{self.asset(tag)}"}]}, **extra)
+
+    def test_the_next_release_moves_the_pin_to_its_zip_of_the_same_shape(self):
+        self.assertEqual((self.pin.forge, self.pin.repo, self.pin.mirrors), ("", "larp-more-better/larp-more-better", ()))
+        self.assertEqual(self.pin.asset, f"larp-more-better-{self.pin.tag}-universal.zip")
+        self.assertEqual(self.pin.executable, "bin/larp.exe")
+        self.assertEqual(pin_runners.matching_asset(self.pin, self.release(self.next_tag))["name"], self.asset(self.next_tag))
+        moved = pin_runners.decide(self.pin, self.release(self.next_tag))
+        self.assertIsNotNone(moved)
+        self.assertEqual(moved[:2], (self.next_tag, "ab" * 32))
+
+    def test_a_pre_release_is_never_its_pin(self):
+        self.assertIsNone(pin_runners.decide(self.pin, self.release(self.next_tag, prerelease=True)))
+        self.assertIsNone(pin_runners.decide(self.pin, self.release(self.next_tag + "-rc.1")))
+        self.assertIsNone(pin_runners.decide(self.pin, self.release(self.next_tag, draft=True)))
+
+    def test_its_inner_files_are_read_inside_the_zips_one_folder(self):
+        with tempfile.TemporaryDirectory() as d:
+            archive = Path(d) / "asset.zip"
+            folder = self.asset(self.next_tag)[: -len(".zip")]
+            with zipfile.ZipFile(archive, "w") as z:
+                for path in self.pin.inner_files:
+                    z.writestr(f"{folder}/{path}", path)
+                z.writestr(f"{folder}/BUILD.txt", "build")
+            inner = pin_runners.inner_hashes(archive, self.asset(self.next_tag), self.pin.executable, list(self.pin.inner_files))
+        self.assertEqual(inner, {path: hashlib.sha256(path.encode()).hexdigest() for path in self.pin.inner_files})
+
+    def test_a_newer_release_moves_while_its_launch_script_stays_and_is_left_when_it_changes(self):
+        self.assertEqual(self.pin.fetch_lists, ("bin/launch.ps1",))
+        for script, moves in ((self.pin.inner_files["bin/launch.ps1"], True), ("12" * 32, False)):
+            inner = dict(self.pin.inner_files, **{"bin/larp.exe": "ef" * 32, "bin/launch.ps1": script})
+            with tempfile.TemporaryDirectory() as d, \
+                    mock.patch.object(pin_runners, "latest_release", return_value=self.release(self.next_tag)), \
+                    mock.patch.object(pin_runners, "moved_inner_files", return_value=inner), \
+                    mock.patch.object(pin_runners, "checksum_disagrees", return_value=None):
+                path = write_catalog(d, self.catalog)
+                out = io.StringIO()
+                with contextlib.redirect_stdout(out):
+                    self.assertEqual(pin_runners.main(["--file", str(path), "--only", "larp-more-better", "--write"]), 0)
+                after = json.loads(path.read_text(encoding="utf-8"))
+            if moves:
+                self.assertEqual(entry(after, "larp-more-better")["releaseTag"], self.next_tag)
+                self.assertEqual(entry(after, "larp-more-better")["assetName"], self.asset(self.next_tag))
+                self.assertTrue(pin_runners.change_is_pins(text(self.catalog), text(after)))
+            else:
+                self.assertEqual(after, self.catalog)
+                self.assertIn(f"skip larp-more-better: {self.next_tag} is newer, but it changes bin/launch.ps1", out.getvalue())
+
+
 class Jaxe(unittest.TestCase):
     """The catalog's own jaxe pin: on the community mirror, which publishes no digest and jaxe no
     checksum file, so its own forge's zip is hashed as downloaded; the zip is named by its tag. Its

@@ -101,6 +101,7 @@ private slots:
     void vodkaLaunchesAsItsAuthorsLauncher();
     void vodkaRdnaLaunchesAsItsAuthorsLauncherAndClaimsNoAddOn();
     void jaxeLaunchesAsItsAuthorsLauncherAndClaimsNoAddOn();
+    void larpMoreBetterLaunchesAsItsLaunchScriptAndClaimsNoAddOn();
     void clancyLaunchesAsItsAuthorsLauncherAndClaimsNoAddOn();
     void larpGimzzyLaunchesAsItsPackage();
     void victoryLite();
@@ -374,7 +375,7 @@ void TestRunners::curatedList()
     // the catalog's runners, in its order, then the install tests' fixtures from the saved list
     const QStringList catalogIds{QStringLiteral("larp"), QStringLiteral("larp-gimzzy"), QStringLiteral("larp-community"), QStringLiteral("larp-community-amd"),
                                  QStringLiteral("larp-amd"), QStringLiteral("clancy"), QStringLiteral("vodka"), QStringLiteral("vodka-rdna"), QStringLiteral("jaxe"),
-                                 QStringLiteral("sandbar"), QStringLiteral("darner"), QStringLiteral("victory-lite")};
+                                 QStringLiteral("larp-more-better"), QStringLiteral("sandbar"), QStringLiteral("darner"), QStringLiteral("victory-lite")};
     const QStringList fixtureIds{QStringLiteral("fixture-release"), QStringLiteral("fixture-wrong-hash"), QStringLiteral("fixture-source"),
                                  QStringLiteral("fixture-remotes"), QStringLiteral("fixture-archive"), QStringLiteral("fixture-archive-wrong-hash"),
                                  QStringLiteral("fixture-replaced")};
@@ -697,6 +698,81 @@ void TestRunners::jaxeLaunchesAsItsAuthorsLauncherAndClaimsNoAddOn()
     }
     for (const RunnerSpec::Setting& s : j->settings)
         QVERIFY2(s.variable != QLatin1String("JAXE_OWNED_ADDONS"), qPrintable(s.key));
+}
+
+// larp-more-better starts the way its package's bin\launch.ps1 does with the options.ini it ships: only its own
+// LARP_* variables, the budgets before "--" and nothing for the title (the intro is skipped through
+// LARP_SKIP_INTRO), DLSS frame generation through Streamline, the script's fixed values, and where the script
+// decides by hardware, larp.exe left to make the same choice (LARP_RT_OWN_COMPACTION, LARP_SUBRENDER_WORKERS).
+// LARP_OWNED, which the script sets only from an add-on list that ships empty, never reaches it, even when the
+// launcher's own environment holds it.
+void TestRunners::larpMoreBetterLaunchesAsItsLaunchScriptAndClaimsNoAddOn()
+{
+    const RunnerSpec* l = Runners::find(QStringLiteral("larp-more-better"));
+    QVERIFY(l);
+    QCOMPARE(l->executable, QStringLiteral("bin/larp.exe"));
+    QCOMPARE(l->recommendFor, RunnerSpec::Vendor::Any);
+    const QString exe = QDir::toNativeSeparators(QStringLiteral("/g/Game.exe"));
+    const auto lockhart = l->tokens(QStringLiteral("/g"), QStringLiteral("/g/Game.exe"), QStringLiteral("T"), QStringLiteral("lockhart"), 0);
+    const auto anaconda = l->tokens(QStringLiteral("/g"), QStringLiteral("/g/Game.exe"), QStringLiteral("T"), QStringLiteral("anaconda"), 0);
+    const QStringList start{QStringLiteral("run"), exe, QStringLiteral("--execute"), QStringLiteral("--console")};
+    QCOMPARE(l->runArguments(lockhart, {}, {}), (start + QStringList{QStringLiteral("series-s")}));
+    QCOMPARE(l->runArguments(anaconda, {{QStringLiteral("skipIntro"), false}},
+                             {{QStringLiteral("streamBudget"), QStringLiteral("3000")}, {QStringLiteral("cardBudget"), QStringLiteral("8192")}}),
+             (start + QStringList{QStringLiteral("series-x"), QStringLiteral("--stream-budget"), QStringLiteral("3000"), QStringLiteral("--card-budget"), QStringLiteral("8192")}));
+
+    qputenv("LARP_OWNED", "9PN4LLBR8RCH");
+    qputenv("LARP_RESOLUTION", "3840x2160");
+    qputenv("LARP_RT_OWN_COMPACTION", "1");
+    qputenv("LARP_SHADER_REPLACE", "C:/elsewhere/shader-replace");
+    const QProcessEnvironment defaults = l->processEnvironment(lockhart, {}, false);
+    const QProcessEnvironment chosen = l->processEnvironment(lockhart, {{QStringLiteral("skipIntro"), false}, {QStringLiteral("streamline"), false}, {QStringLiteral("lowRam"), true}},
+                                                             false, {{QStringLiteral("xessFrameGeneration"), QStringLiteral("3")}, {QStringLiteral("systemMemory"), QStringLiteral("1")}});
+    qunsetenv("LARP_OWNED");
+    qunsetenv("LARP_RESOLUTION");
+    qunsetenv("LARP_RT_OWN_COMPACTION");
+    qunsetenv("LARP_SHADER_REPLACE");
+    QStringList declared;
+    for (const auto& [name, value] : l->environment)
+        declared << name;
+    for (const RunnerSpec::Option& o : l->options) {
+        for (const auto& [name, value] : o.environment)
+            declared << name;
+    }
+    for (const RunnerSpec::Setting& s : l->settings)
+        declared << s.variable;
+    for (const QProcessEnvironment& env : {defaults, chosen}) {
+        for (const QString& name : env.keys()) {
+            if (name.startsWith(QLatin1String("LARP_")))
+                QVERIFY2(declared.contains(name), qPrintable(name));
+        }
+        for (const char* name : {"LARP_OWNED", "LARP_RESOLUTION", "LARP_RT_OWN_COMPACTION", "LARP_SUBRENDER_WORKERS"})
+            QVERIFY2(!env.contains(QString::fromLatin1(name)), name);
+        QCOMPARE(env.value(QStringLiteral("LARP_SHADER_REPLACE")), QStringLiteral("off"));
+        QCOMPARE(env.value(QStringLiteral("LARP_TTAS_SPIN_CAP")), QStringLiteral("1024"));
+        QCOMPARE(env.value(QStringLiteral("LARP_SWAPCHAIN_BUFFERS")), QStringLiteral("3"));
+    }
+    const auto inInstall = [l](const QString& path) { return QDir::toNativeSeparators(QDir(l->installDir()).filePath(path)); };
+    const auto native = [](QString value) { return QDir::toNativeSeparators(value.replace(QLatin1Char('\\'), QLatin1Char('/'))); };
+    QCOMPARE(native(defaults.value(QStringLiteral("LARP_DLSS_PATH"))), inInstall(QStringLiteral("bin/dlss")));
+    QCOMPARE(native(defaults.value(QStringLiteral("LARP_STREAMLINE_DIR"))), inInstall(QStringLiteral("bin/streamline")));
+    QCOMPARE(native(defaults.value(QStringLiteral("LARP_DATA_DIR"))), QDir::toNativeSeparators(QDir(l->homeDir()).filePath(QStringLiteral("data"))));
+    QCOMPARE(defaults.value(QStringLiteral("LARP_SKIP_INTRO")), QStringLiteral("1"));
+    QCOMPARE(defaults.value(QStringLiteral("LARP_FG_BACKEND")), QStringLiteral("streamline"));
+    QCOMPARE(defaults.value(QStringLiteral("LARP_DLSS_PRESET")), QStringLiteral("k"));
+    QCOMPARE(defaults.value(QStringLiteral("LARP_WEATHER_FIX")), QStringLiteral("1"));
+    QCOMPARE(defaults.value(QStringLiteral("LARP_PREWARM_TIER")), QStringLiteral("full"));
+    QCOMPARE(defaults.value(QStringLiteral("LARP_KEEP_LASTING_PIPELINES")), QStringLiteral("0"));
+    QCOMPARE(defaults.value(QStringLiteral("LARP_STREAM_POOL_12G")), QStringLiteral("0"));
+    QVERIFY(!defaults.contains(QStringLiteral("LARP_XESS_FG")) && !defaults.contains(QStringLiteral("LARP_HDR")));
+    QVERIFY(!chosen.contains(QStringLiteral("LARP_SKIP_INTRO")) && !chosen.contains(QStringLiteral("LARP_FG_BACKEND")));
+    QCOMPARE(chosen.value(QStringLiteral("LARP_XESS_FG")), QStringLiteral("3"));
+    QCOMPARE(chosen.value(QStringLiteral("LARP_PREWARM_TIER")), QStringLiteral("essential"));
+    QCOMPARE(chosen.value(QStringLiteral("LARP_KEEP_LASTING_PIPELINES")), QStringLiteral("1"));
+    QCOMPARE(chosen.value(QStringLiteral("MIMALLOC_PURGE_DELAY")), QStringLiteral("10"));
+    for (const char* name : {"LARP_OWNED", "LARP_RT_OWN_COMPACTION", "LARP_SUBRENDER_WORKERS", "LARP_RESOLUTION"})
+        QVERIFY2(l->clearEnvironment.contains(QString::fromLatin1(name)) || declared.contains(QString::fromLatin1(name)), name);
+    QVERIFY(!declared.join(QLatin1Char(' ')).contains(QLatin1String("OWNED")));
 }
 
 // Clancy starts the way its author's launcher does (apps/clancy-launcher/src/play.rs at its tag): only its own
