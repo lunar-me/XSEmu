@@ -542,6 +542,62 @@ private slots:
         QCOMPARE(data.size(), 2);
     }
 
+    // larp-more-better's package is larp's layout (bin\larp.exe, launcher.cmd) with a BUILD.txt naming it, and
+    // is found as itself, not as larp (AMD), whose packages also carry launcher.cmd. Its launchers keep the game
+    // folder in game-dir.txt and the saves in data\ beside it, and one shader cache for every install in
+    // %LOCALAPPDATA%\larp-epoch3-frontier\cache-v06, else cache-v06\ in the package.
+    void findsLarpMoreBetter()
+    {
+        QTemporaryDir root;
+        QVERIFY(root.isValid());
+        const auto at = [&root](const QString& rel) { return QDir::cleanPath(root.filePath(rel)); };
+        RunnerDetect::Places places;
+        places.shallow = {at(u"Downloads"_s)};
+        places.appData = at(u"AppData/Roaming"_s);
+        places.localAppData = at(u"AppData/Local"_s);
+        const QString shared = at(u"Downloads/larp-more-better-v0.6.3-universal"_s);
+        const QString own = at(u"Downloads/larp-more-better-v0.6.0-universal"_s);
+        const QString amd = at(u"Downloads/larp-amd-fix-4.2"_s);
+        for (const QString& pkg : {shared, own, amd}) {
+            QVERIFY(put(pkg + u"/bin/larp.exe"_s, "larp stand-in"));
+            QVERIFY(put(pkg + u"/launcher.cmd"_s, ""));
+        }
+        QVERIFY(put(shared + u"/BUILD.txt"_s, "larp-more-better v0.6.3 for Windows x64\nversion=v0.6.3\n"));
+        QVERIFY(put(own + u"/BUILD.txt"_s, "larp-more-better v0.6.0 for Windows x64\n"));
+        QVERIFY(put(amd + u"/BUILD.txt"_s, "larp.exe built 2026-12-05 from github.com/iceboerg00/larp-amd, commit f6954fc\n"));
+        const QString theGame = at(u"F/Elsewhere/lmb/game"_s);
+        QVERIFY(game(theGame));
+        QVERIFY(put(shared + u"/game-dir.txt"_s, "\xEF\xBB\xBF" + QDir::toNativeSeparators(theGame).toUtf8() + "\r\n"));
+        QVERIFY(save(shared + u"/data"_s, slot(u"slot_1"_s, "larp-more-better")));
+        QVERIFY(put(own + u"/cache-v06/shaders.data"_s, "pack"));
+
+        // the shared cache is not there yet: each install's own cache-v06
+        auto found = RunnerDetect::scan(places, specs());
+        QCOMPARE(found.installs.size(), 3);
+        const auto* a = byId(found, u"larp-amd"_s);
+        QVERIFY(a);
+        QCOMPARE(a->folder, amd);
+        const auto* o = byId(found, u"larp-more-better"_s, own);
+        QVERIFY(o);
+        QCOMPARE(o->program, own);
+        QCOMPARE(o->home, own);
+        QCOMPARE(o->cache, own + u"/cache-v06"_s);
+
+        QVERIFY(put(places.localAppData + u"/larp-epoch3-frontier/cache-v06/shaders.data"_s, "pack"));
+        found = RunnerDetect::scan(places, specs());
+        const auto* l = byId(found, u"larp-more-better"_s, shared);
+        QVERIFY(l);
+        QCOMPARE(l->program, shared);
+        QCOMPARE(l->home, shared);
+        QCOMPARE(l->cache, places.localAppData + u"/larp-epoch3-frontier/cache-v06"_s);
+        QCOMPARE(l->saves, 1);
+        QVERIFY(found.games.contains(theGame));
+        QStringList data;
+        for (const auto& home : found.saves)
+            data << home.data;
+        QCOMPARE(data, QStringList{shared + u"/data"_s});
+    }
+
     // A program whose SHA-256 is the catalog's is the pinned version; a runner whose asset is its program
     // matches on the asset's SHA-256.
     void pinnedProgramsMatch()

@@ -83,6 +83,13 @@ bool vodkaRdnaPackage(const QString& pkg)
     return has(pkg, QStringLiteral("vodka-launcher.exe")) && (has(pkg, QStringLiteral("play.ps1")) || says(pkg, QStringLiteral("README.md"), QStringLiteral("vodka-rdna")));
 }
 
+// larp-more-better's package: larp's layout (bin\larp.exe, launcher.cmd) with a BUILD.txt naming it; larp
+// (GIMZZY) builds on it and keeps its own COPYRIGHT-GIMZZY.txt
+bool larpMoreBetterPackage(const QString& pkg)
+{
+    return says(pkg, QStringLiteral("BUILD.txt"), QStringLiteral("larp-more-better")) && !has(pkg, QStringLiteral("COPYRIGHT-GIMZZY.txt"));
+}
+
 // One "key = value" line's value in an ini or toml file (quotes and doubled backslashes undone); empty
 // when the file or the key is missing. A UTF-8 byte order mark (PowerShell's Set-Content writes one)
 // does not hide a key on the first line.
@@ -113,7 +120,9 @@ bool marked(const QString& id, const QString& pkg)
         return (has(pkg, QStringLiteral("controls.example.ini")) || says(pkg, QStringLiteral("BUILD.txt"), QStringLiteral("Community")))
             && !says(pkg, QStringLiteral("BUILD.txt"), QStringLiteral("Windows AMD"));
     if (id == QLatin1String("larp-amd"))
-        return has(pkg, QStringLiteral("launcher.cmd")) || says(pkg, QStringLiteral("BUILD.txt"), QStringLiteral("larp-amd"));
+        return (has(pkg, QStringLiteral("launcher.cmd")) || says(pkg, QStringLiteral("BUILD.txt"), QStringLiteral("larp-amd"))) && !larpMoreBetterPackage(pkg);
+    if (id == QLatin1String("larp-more-better"))
+        return larpMoreBetterPackage(pkg);
     if (id == QLatin1String("larp"))
         return says(pkg, QStringLiteral("XSEMU-PACKAGE.txt"), QStringLiteral("repackaging of larp ")) || says(pkg, QStringLiteral("BUILD.txt"), QStringLiteral("cross-built"));
     if (id == QLatin1String("sandbar"))
@@ -180,6 +189,14 @@ void placeHome(Install& found, const Places& places)
         const QString cache = QDir::isAbsolutePath(saved) ? saved : localAppData.isEmpty() ? QString() : QDir(localAppData).filePath(QStringLiteral("jaxe/cache"));
         if (isDir(cache) && pathKey(cache) != pathKey(QDir(found.home).filePath(QStringLiteral("cache"))))
             found.cache = clean(cache);
+    } else if (found.runnerId == QLatin1String("larp-more-better")) {
+        // bin\launch.ps1 (bin\tracks.ps1): data\ beside the package; the shader cache shared by every install,
+        // %LOCALAPPDATA%\larp-epoch3-frontier\cache-v06, else cache-v06\ in the package
+        const QString shared = localAppData.isEmpty() ? QString() : QDir(localAppData).filePath(QStringLiteral("larp-epoch3-frontier/cache-v06"));
+        const QString own = QDir(found.folder).filePath(QStringLiteral("cache-v06"));
+        const QString cache = isDir(shared) ? shared : isDir(own) ? own : QString();
+        if (!cache.isEmpty())
+            found.cache = clean(cache);
     } else if (found.runnerId == QLatin1String("darner")) {
         // DARNER_HOME's default; its first start moves %LOCALAPPDATA%\victory there
         const QString darner = localAppData.isEmpty() ? QString() : QDir(localAppData).filePath(QStringLiteral("darner"));
@@ -212,7 +229,7 @@ QString readJsonGameDir(const QString& file)
     return clean(QJsonDocument::fromJson(f.read(1 << 20)).object().value(QStringLiteral("paths")).toObject().value(QStringLiteral("gameDir")).toString());
 }
 
-// vodka-rdna's play.txt: the game's program, on its first line
+// vodka-rdna's play.txt: the game's program, on its first line; larp-more-better's game-dir.txt: the game's folder
 QString readFirstLine(const QString& file)
 {
     QFile f(file);
@@ -425,14 +442,20 @@ int RunnerDetect::saveCount(const QString& data)
 QString RunnerDetect::configuredGame(const QString& folder)
 {
     // options.ini: larp's scripts; launcher.ini: Clancy's own launcher; jaxe.ini: jaxe's;
-    // launcher-config.json: VODKA's and vodka-rdna's; play.txt: vodka-rdna's play.ps1
+    // launcher-config.json: VODKA's and vodka-rdna's; play.txt: vodka-rdna's play.ps1; game-dir.txt:
+    // larp-more-better's launchers
     for (const QString& file : {QStringLiteral("options.ini"), QStringLiteral("launcher.ini"), QStringLiteral("jaxe.ini"), QStringLiteral("data/victory.toml"), QStringLiteral("victory.toml")}) {
         const QString root = gameRoot(readGameDir(QDir(folder).filePath(file)));
         if (!root.isEmpty())
             return root;
     }
-    const QString root = gameRoot(readJsonGameDir(QDir(folder).filePath(QStringLiteral("launcher-config.json"))));
-    return root.isEmpty() ? gameRoot(readFirstLine(QDir(folder).filePath(QStringLiteral("play.txt")))) : root;
+    for (const QString& root : {gameRoot(readJsonGameDir(QDir(folder).filePath(QStringLiteral("launcher-config.json")))),
+                                gameRoot(readFirstLine(QDir(folder).filePath(QStringLiteral("play.txt")))),
+                                gameRoot(readFirstLine(QDir(folder).filePath(QStringLiteral("game-dir.txt"))))}) {
+        if (!root.isEmpty())
+            return root;
+    }
+    return {};
 }
 
 std::optional<RunnerDetect::Install> RunnerDetect::identify(const QString& exe, const Places& places, const QList<const RunnerSpec*>& specs)
