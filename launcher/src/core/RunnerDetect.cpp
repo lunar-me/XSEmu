@@ -140,6 +140,18 @@ bool marked(const QString& id, const QString& pkg)
 
 bool isDir(const QString& path) { return !path.isEmpty() && QFileInfo(path).isDir(); }
 
+// jaxe's launcher keeps its data\ in %LOCALAPPDATA%\jaxe, shared by every install, from v2026.12.17.3 on
+// (its version.txt); earlier ones keep it beside the package
+bool jaxeSharesData(const QString& pkg)
+{
+    static const QRegularExpression version(QStringLiteral("^\\s*(\\d+)\\.(\\d+)\\.(\\d+)\\.(\\d+)"));
+    const auto m = version.match(head(pkg, QStringLiteral("version.txt")));
+    if (!m.hasMatch())
+        return false;
+    const QList<int> at{m.captured(1).toInt(), m.captured(2).toInt(), m.captured(3).toInt(), m.captured(4).toInt()};
+    return at >= QList<int>{2026, 12, 17, 3};
+}
+
 // Where a standalone install keeps its data\ and cache\, as its own scripts set them.
 void placeHome(Install& found, const Places& places)
 {
@@ -177,8 +189,12 @@ void placeHome(Install& found, const Places& places)
         if (!has(found.folder, QStringLiteral("launcher-config.json")) && isDir(QDir(vodka).filePath(QStringLiteral("data"))))
             found.home = vodka;
     } else if (found.runnerId == QLatin1String("jaxe")) {
-        // its launcher keeps data\ beside the package and one shader cache for every jaxe install,
-        // %LOCALAPPDATA%\jaxe\cache, or the folder jaxe.ini's CacheDir names
+        // its launcher keeps data\ beside the package, or from v2026.12.17.3 on in %LOCALAPPDATA%\jaxe (the
+        // data\ beside the package is copied there at its first start), and one shader cache for every jaxe
+        // install, %LOCALAPPDATA%\jaxe\cache, or the folder jaxe.ini's CacheDir names
+        const QString shared = localAppData.isEmpty() ? QString() : QDir(localAppData).filePath(QStringLiteral("jaxe"));
+        if (jaxeSharesData(found.folder) && isDir(QDir(shared).filePath(QStringLiteral("data"))))
+            found.home = shared;
         QString saved = clean(readSetting(QDir(found.folder).filePath(QStringLiteral("jaxe.ini")), QStringLiteral("CacheDir")).replace(QLatin1Char('\\'), QLatin1Char('/')));
         // inside a Wine prefix its paths are Windows ones: C: is the prefix's drive_c, Z: the host's root
         static const QRegularExpression drive(QStringLiteral("^([A-Za-z]):(/.*)?$"));
