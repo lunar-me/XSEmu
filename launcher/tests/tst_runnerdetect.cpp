@@ -598,6 +598,54 @@ private slots:
         QCOMPARE(data, QStringList{shared + u"/data"_s});
     }
 
+    // jaxe's launcher keeps the saves in data\ beside its package up to v2026.12.17.2; from v2026.12.17.3 on
+    // (its version.txt) in %LOCALAPPDATA%\jaxe\data, shared by every install, where it copies data\ beside
+    // the package at its first start. Both keep the shader cache in %LOCALAPPDATA%\jaxe\cache.
+    void findsJaxeSharedData()
+    {
+        QTemporaryDir root;
+        QVERIFY(root.isValid());
+        const auto at = [&root](const QString& rel) { return QDir::cleanPath(root.filePath(rel)); };
+        RunnerDetect::Places places;
+        places.shallow = {at(u"Downloads"_s)};
+        places.appData = at(u"AppData/Roaming"_s);
+        places.localAppData = at(u"AppData/Local"_s);
+        const QString shared = at(u"Downloads/jaxe-v2026.12.18.5"_s);
+        const QString own = at(u"Downloads/jaxe-v2026.12.17.1"_s);
+        for (const QString& pkg : {shared, own}) {
+            QVERIFY(put(pkg + u"/bin/jaxe.exe"_s, "jaxe stand-in"));
+            QVERIFY(put(pkg + u"/jaxe.ps1"_s, ""));
+            QVERIFY(save(pkg + u"/data"_s, slot(u"slot_1"_s, "jaxe beside its package")));
+        }
+        QVERIFY(put(shared + u"/version.txt"_s, "2026.12.18.5"));
+        QVERIFY(put(own + u"/version.txt"_s, "2026.12.17.1"));
+        const QString cache = places.localAppData + u"/jaxe/cache"_s;
+        QVERIFY(put(cache + u"/pipelines/created-pipelines.bin"_s, "pipelines"));
+
+        // the newer launcher has not started yet: data\ beside each package
+        auto found = RunnerDetect::scan(places, specs());
+        QCOMPARE(found.installs.size(), 2);
+        for (const QString& pkg : {shared, own}) {
+            const auto* j = byId(found, u"jaxe"_s, pkg);
+            QVERIFY(j);
+            QCOMPARE(j->home, pkg);
+            QCOMPARE(j->cache, cache);
+        }
+
+        QVERIFY(save(places.localAppData + u"/jaxe/data"_s, slot(u"slot_2"_s, "jaxe's shared data")));
+        found = RunnerDetect::scan(places, specs());
+        const auto* s = byId(found, u"jaxe"_s, shared);
+        QVERIFY(s);
+        QCOMPARE(s->program, shared);
+        QCOMPARE(s->home, places.localAppData + u"/jaxe"_s);
+        QVERIFY(s->cache.isEmpty());
+        QCOMPARE(s->saves, 1);
+        const auto* o = byId(found, u"jaxe"_s, own);
+        QVERIFY(o);
+        QCOMPARE(o->home, own);
+        QCOMPARE(o->cache, cache);
+    }
+
     // A program whose SHA-256 is the catalog's is the pinned version; a runner whose asset is its program
     // matches on the asset's SHA-256.
     void pinnedProgramsMatch()
