@@ -627,7 +627,7 @@ void TestRunners::vodkaRdnaLaunchesAsItsAuthorsLauncherAndClaimsNoAddOn()
 
 // jaxe starts the way its author's jaxe.ps1 does (Start-Game, Get-Launch): only its own JAXE_* variables,
 // the shader, thread-priority, memory, present and submission options that launcher passes on every card, Anti-Lag 2,
-// 16x texture filtering and the rain fix on, the
+// the rain fix and no heat haze on, 16x texture filtering off (its default since v2026.12.18.8), the
 // budgets before "--" and -skipToIIS after it by default. Its store claims two paid add-ons unless JAXE_OWNED_ADDONS=0, which that launcher leaves
 // unset by default: here it is always 0, even when the launcher's own environment says otherwise.
 void TestRunners::jaxeLaunchesAsItsAuthorsLauncherAndClaimsNoAddOn()
@@ -667,8 +667,8 @@ void TestRunners::jaxeLaunchesAsItsAuthorsLauncherAndClaimsNoAddOn()
                              QStringLiteral("JAXE_FSR_PATH"),       QStringLiteral("JAXE_MEMORY_ORPHANS"), QStringLiteral("JAXE_OWNED_ADDONS"),
                              QStringLiteral("JAXE_PRESENT_CAP"),    QStringLiteral("JAXE_SEND_AS_PREPARED"), QStringLiteral("JAXE_SHADER_OPT"),
                              QStringLiteral("JAXE_SUBMIT_AHEAD"),   QStringLiteral("JAXE_TITLE_PRIO_CLAMP"), QStringLiteral("JAXE_XESS_PATH")};
-    QStringList withDefaults = always + QStringList{QStringLiteral("JAXE_ANISOTROPY"), QStringLiteral("JAXE_ANISOTROPY_ALL"), QStringLiteral("JAXE_ANTILAG2"),
-                                                    QStringLiteral("JAXE_PIPELINE_SMOOTH"), QStringLiteral("JAXE_RAIN_FIX")};
+    QStringList withDefaults = always + QStringList{QStringLiteral("JAXE_ANTILAG2"), QStringLiteral("JAXE_HEAT_HAZE"), QStringLiteral("JAXE_PIPELINE_SMOOTH"),
+                                                    QStringLiteral("JAXE_RAIN_FIX")};
     withDefaults.sort();
     QCOMPARE(jaxeNames(defaults), withDefaults);
     QCOMPARE(defaults.value(QStringLiteral("JAXE_OWNED_ADDONS")), QStringLiteral("0"));
@@ -680,17 +680,16 @@ void TestRunners::jaxeLaunchesAsItsAuthorsLauncherAndClaimsNoAddOn()
     QCOMPARE(defaults.value(QStringLiteral("JAXE_PRESENT_CAP")), QStringLiteral("1"));
     for (const char* name : {"JAXE_SUBMIT_AHEAD", "JAXE_SEND_AS_PREPARED", "JAXE_FOLD_SENDS", "JAXE_ASYNC_RESIDENT"})
         QVERIFY2(defaults.value(QString::fromLatin1(name)) == QLatin1String("1"), name);
-    QCOMPARE(defaults.value(QStringLiteral("JAXE_ANISOTROPY")), QStringLiteral("16"));
-    QCOMPARE(defaults.value(QStringLiteral("JAXE_ANISOTROPY_ALL")), QStringLiteral("1"));
+    QVERIFY(!defaults.contains(QStringLiteral("JAXE_ANISOTROPY")));
+    QCOMPARE(defaults.value(QStringLiteral("JAXE_HEAT_HAZE")), QStringLiteral("0"));
     QCOMPARE(defaults.value(QStringLiteral("JAXE_RAIN_FIX")), QStringLiteral("1"));
     QVERIFY(!defaults.contains(QStringLiteral("JAXE_WEATHER_FIX")));
     const auto inInstall = [j](const QString& path) { return QDir::toNativeSeparators(QDir(j->installDir()).filePath(path)); };
     const auto native = [](QString value) { return QDir::toNativeSeparators(value.replace(QLatin1Char('\\'), QLatin1Char('/'))); };
     QCOMPARE(native(defaults.value(QStringLiteral("JAXE_XESS_PATH"))), inInstall(QStringLiteral("bin/xess")));
     QCOMPARE(native(defaults.value(QStringLiteral("JAXE_DATA_DIR"))), QDir::toNativeSeparators(QDir(j->homeDir()).filePath(QStringLiteral("data"))));
-    QStringList withChoices = always + QStringList{QStringLiteral("JAXE_ANISOTROPY"), QStringLiteral("JAXE_ANISOTROPY_ALL"), QStringLiteral("JAXE_ANTILAG2"),
-                                                   QStringLiteral("JAXE_EVEN_PACING"), QStringLiteral("JAXE_FRAME_GENERATION"),
-                                                   QStringLiteral("JAXE_FRAME_GENERATOR"), QStringLiteral("JAXE_RAIN_FIX"), QStringLiteral("JAXE_UPSCALER")};
+    QStringList withChoices = always + QStringList{QStringLiteral("JAXE_ANTILAG2"), QStringLiteral("JAXE_EVEN_PACING"), QStringLiteral("JAXE_FRAME_GENERATION"),
+                                                   QStringLiteral("JAXE_FRAME_GENERATOR"), QStringLiteral("JAXE_HEAT_HAZE"), QStringLiteral("JAXE_RAIN_FIX"), QStringLiteral("JAXE_UPSCALER")};
     withChoices.sort();
     QCOMPARE(jaxeNames(chosen), withChoices);
     QCOMPARE(chosen.value(QStringLiteral("JAXE_FRAME_GENERATOR")), QStringLiteral("fsr"));
