@@ -511,8 +511,9 @@ void TestRunners::larpLaunchesAsItsRelease()
 
 // VODKA starts the way its author's launcher does (launcher/src-tauri/src/process/environment.rs): only its
 // own LARP_* variables, the fetched runtimes' folders named (XeSS's too), the budgets before "--" and
-// -skipToIIS after it by default. LARP_OWNED, which that launcher sets from two add-on switches of its own,
-// never reaches it.
+// -skipToIIS after it by default, and LARP_DLSS_INT8_FG=1 unless its switch is off, as that launcher sets it
+// with DLSS INT8 on RTX 20 and 30 since v0.8.0. LARP_OWNED, which that launcher sets from two add-on switches
+// of its own, never reaches it.
 void TestRunners::vodkaLaunchesAsItsAuthorsLauncher()
 {
     const RunnerSpec* v = Runners::find(QStringLiteral("vodka"));
@@ -534,6 +535,7 @@ void TestRunners::vodkaLaunchesAsItsAuthorsLauncher()
     const QProcessEnvironment defaults = v->processEnvironment(lockhart, {}, false);
     const QProcessEnvironment chosen = v->processEnvironment(lockhart, {{QStringLiteral("mfgUnlocker"), true}}, false,
                                                              {{QStringLiteral("dlssInt8"), QStringLiteral("auto-precision")}});
+    const QProcessEnvironment noInt8Fg = v->processEnvironment(lockhart, {{QStringLiteral("int8FrameGen"), false}}, false);
     qunsetenv("LARP_OWNED");
     qunsetenv("LARP_RT");
     qunsetenv("LARP_MFG_UNLOCKER");
@@ -548,14 +550,18 @@ void TestRunners::vodkaLaunchesAsItsAuthorsLauncher()
     const QStringList always{QStringLiteral("LARP_CACHE_DIR"),      QStringLiteral("LARP_DATA_DIR"), QStringLiteral("LARP_DLSS_INT8_DIR"),
                              QStringLiteral("LARP_DLSS_PATH"),      QStringLiteral("LARP_FSR_PATH"), QStringLiteral("LARP_MNK_BINDINGS"),
                              QStringLiteral("LARP_STREAMLINE_DIR"), QStringLiteral("LARP_XESS_PATH")};
-    QCOMPARE(larpNames(defaults), always);
+    QCOMPARE(larpNames(noInt8Fg), always);
+    QStringList byDefault = always + QStringList{QStringLiteral("LARP_DLSS_INT8_FG")};
+    byDefault.sort();
+    QCOMPARE(larpNames(defaults), byDefault);
+    QCOMPARE(defaults.value(QStringLiteral("LARP_DLSS_INT8_FG")), QStringLiteral("1"));
     const auto inInstall = [v](const QString& path) { return QDir::toNativeSeparators(QDir(v->installDir()).filePath(path)); };
     const auto native = [](QString value) { return QDir::toNativeSeparators(value.replace(QLatin1Char('\\'), QLatin1Char('/'))); };
     QCOMPARE(native(defaults.value(QStringLiteral("LARP_DLSS_PATH"))), inInstall(QStringLiteral("dlss")));
     QCOMPARE(native(defaults.value(QStringLiteral("LARP_STREAMLINE_DIR"))), inInstall(QStringLiteral("streamline")));
     QCOMPARE(native(defaults.value(QStringLiteral("LARP_XESS_PATH"))), inInstall(QStringLiteral("xess")));
     QCOMPARE(native(defaults.value(QStringLiteral("LARP_MNK_BINDINGS"))), QDir::toNativeSeparators(QDir(v->homeDir()).filePath(QStringLiteral("bindings.ini"))));
-    QStringList withChoices = always + QStringList{QStringLiteral("LARP_DLSS_INT8"), QStringLiteral("LARP_MFG_UNLOCKER")};
+    QStringList withChoices = byDefault + QStringList{QStringLiteral("LARP_DLSS_INT8"), QStringLiteral("LARP_MFG_UNLOCKER")};
     withChoices.sort();
     QCOMPARE(larpNames(chosen), withChoices);
     QCOMPARE(native(chosen.value(QStringLiteral("LARP_MFG_UNLOCKER"))), inInstall(QStringLiteral("mfg/MFGUnlocker.dll")));
