@@ -5083,7 +5083,7 @@
           "name": "Ultrawide mod",
           "licence": "unknown",
           "from": "package",
-          "note": "Built into vodka.exe; its repository carries no licence."
+          "note": "Built into vodka.exe at version 0.1.9 (crates/larp-ultrawide). Its author added an MIT licence to the repository later, just after 0.1.11 (a72b841), which does not name the earlier version built in here."
         },
         {
           "name": "NVIDIA Image Scaling",
