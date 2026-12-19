@@ -594,6 +594,8 @@ void TestRunners::vodkaRdnaLaunchesAsItsAuthorsLauncherAndClaimsNoAddOn()
     const QProcessEnvironment defaults = v->processEnvironment(lockhart, {}, false);
     const QProcessEnvironment chosen = v->processEnvironment(lockhart, {{QStringLiteral("skipIntro"), false}, {QStringLiteral("weatherFix"), true}}, false,
                                                              {{QStringLiteral("antiLag"), QStringLiteral("on")}, {QStringLiteral("frameRate"), QStringLiteral("60")}});
+    const QProcessEnvironment rdna4 = v->processEnvironment(lockhart, {{QStringLiteral("rdna4MemoryTuning"), true}}, false,
+                                                            {{QStringLiteral("fsrVersion"), QStringLiteral("3.1")}});
     qunsetenv("LARP_OWNED");
     qunsetenv("LARP_SHADER_REPLACE");
     qunsetenv("LARP_BVH_FENCES");
@@ -621,6 +623,12 @@ void TestRunners::vodkaRdnaLaunchesAsItsAuthorsLauncherAndClaimsNoAddOn()
     withChoices.sort();
     QCOMPARE(larpNames(chosen), withChoices);
     QCOMPARE(chosen.value(QStringLiteral("LARP_ANTI_LAG")), QStringLiteral("on"));
+    // its launcher's RX 9000 memory tuning and FSR version, off and Auto unless chosen
+    for (const char* name : {"LARP_SMART_TRIM", "LARP_VIEW_RESIDENCY", "LARP_FSR_VERSION"})
+        QVERIFY2(!defaults.contains(QString::fromLatin1(name)), name);
+    QCOMPARE(rdna4.value(QStringLiteral("LARP_SMART_TRIM")), QStringLiteral("1"));
+    QCOMPARE(rdna4.value(QStringLiteral("LARP_VIEW_RESIDENCY")), QStringLiteral("1"));
+    QCOMPARE(rdna4.value(QStringLiteral("LARP_FSR_VERSION")), QStringLiteral("3.1"));
     for (const char* name : {"LARP_OWNED", "LARP_SHADER_REPLACE", "LARP_BVH_FENCES"})
         QVERIFY2(v->clearEnvironment.contains(QString::fromLatin1(name)), name);
     for (const RunnerSpec::Option& o : v->options) {
